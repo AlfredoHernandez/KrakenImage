@@ -136,6 +136,20 @@ struct URLSessionImageDataLoaderTests {
 		}
 	}
 
+	@Test(arguments: [(404, "any-data"), (200, ""), (200, "any-data")])
+	func `Throws cancellation when the task is cancelled after the response completes`(status: Int, body: String) async throws {
+		let (url, _) = try URLProtocolStub.makeURL(responding: .http(status: status, data: Data(body.utf8)))
+		let canceller = LoadCancellerOnCompletion()
+		let (sut, _) = makeSUT(delegate: canceller)
+
+		let load = canceller.start { try await sut.data(from: url) }
+
+		await #expect(throws: CancellationError.self) {
+			try await load.value
+		}
+		#expect(load.isCancelled)
+	}
+
 	@Test(.timeLimit(.minutes(1)))
 	func `Throws a cancelled connection when the session is invalidated in flight`() async throws {
 		let (url, events) = try URLProtocolStub.makeURL(responding: .pending)
@@ -152,10 +166,10 @@ struct URLSessionImageDataLoaderTests {
 		}
 	}
 
-	private func makeSUT() -> (sut: URLSessionImageDataLoader, session: URLSession) {
+	private func makeSUT(delegate: (any URLSessionDelegate)? = nil) -> (sut: URLSessionImageDataLoader, session: URLSession) {
 		let configuration = URLSessionConfiguration.ephemeral
 		configuration.protocolClasses = [URLProtocolStub.self]
-		let session = URLSession(configuration: configuration)
+		let session = URLSession(configuration: configuration, delegate: delegate, delegateQueue: nil)
 		return (URLSessionImageDataLoader(session: session), session)
 	}
 
