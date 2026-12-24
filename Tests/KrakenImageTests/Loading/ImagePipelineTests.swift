@@ -196,7 +196,7 @@ struct ImagePipelineTests {
 		ImageRequest(url: url, targetSize: targetSize)
 	}
 
-	private func startLoad(_ targetSize: PixelSize? = nil, on sut: ImagePipeline) async -> Task<CGImage, any Error> {
+	private func startLoad(_ targetSize: PixelSize? = nil, on sut: ImagePipeline) async -> TestTask<CGImage> {
 		let request = request(targetSize)
 		return await startWaiting { try await sut.image(for: request) }
 	}

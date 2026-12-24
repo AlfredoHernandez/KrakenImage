@@ -127,13 +127,13 @@ struct SharedTasksTests {
 	func `A waiter that is already cancelled starts nothing`() async {
 		let (sut, loader) = makeSUT()
 
-		let waiter = Task {
+		let waiter = TestTask(Task {
 			withUnsafeCurrentTask { $0?.cancel() }
 			return try await sut.value(for: "any") {
 				loader.finishEvents()
 				return Data()
 			}
-		}
+		})
 
 		await #expect(throws: CancellationError.self) { try await waiter.value }
 	}
@@ -142,7 +142,7 @@ struct SharedTasksTests {
 		(SharedTasks(), ImageDataLoaderSpy())
 	}
 
-	private func startTwoWaiters(on sut: SharedTasks<String, Data>, loader: ImageDataLoaderSpy) async throws -> [Task<Data, any Error>] {
+	private func startTwoWaiters(on sut: SharedTasks<String, Data>, loader: ImageDataLoaderSpy) async throws -> [TestTask<Data>] {
 		let waiters = await [startWaiter(on: sut, loader: loader), startWaiter(on: sut, loader: loader)]
 		try #require(await loader.wait(for: .started(url)))
 		try #require(loader.requestedURLs.count == 1)
@@ -153,7 +153,7 @@ struct SharedTasksTests {
 		for key: String = "any",
 		on sut: SharedTasks<String, Data>,
 		loader: ImageDataLoaderSpy,
-	) async -> Task<Data, any Error> {
+	) async -> TestTask<Data> {
 		await startWaiting { [url] in
 			try await sut.value(for: key) { try await loader.data(from: url) }
 		}
