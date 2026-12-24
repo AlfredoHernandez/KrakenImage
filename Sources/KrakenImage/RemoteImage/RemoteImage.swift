@@ -32,7 +32,7 @@ public struct RemoteImage<Content: View>: View {
 			content(phase)
 		}
 		.task(id: LoadID(url: url, attempt: model.attempt)) {
-			await model.load(url, with: loader)
+			await model.load(url.map { ImageRequest(url: $0, targetSize: nil) }, with: loader)
 		}
 	}
 

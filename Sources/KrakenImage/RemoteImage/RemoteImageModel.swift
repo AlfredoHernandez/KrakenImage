@@ -17,7 +17,7 @@ final class RemoteImageModel {
 	}
 
 	private struct FinishedLoad {
-		let url: URL
+		let request: ImageRequest
 		let result: Result<CGImage, any Error>
 	}
 
@@ -29,29 +29,34 @@ final class RemoteImageModel {
 	/// result of one URL never shows for another.
 	func state(for url: URL?) -> State {
 		guard let url else { return .empty }
-		guard let finishedLoad, finishedLoad.url == url else { return .loading }
+		guard let finishedLoad, finishedLoad.request.url == url else { return .loading }
 		return switch finishedLoad.result {
 		case let .success(image): .loaded(image)
 		case let .failure(error): .failed(error)
 		}
 	}
 
-	/// Does nothing when the image of this URL is already loaded.
-	func load(_ url: URL?, with loader: any ImageDataLoader) async {
-		if case .loaded = state(for: url) {
+	/// Does nothing when the image that shows has enough pixels. If not, that image stays until the new one arrives,
+	/// also when the new load fails.
+	func load(_ request: ImageRequest?, with loader: any ImageDataLoader) async {
+		latestLoadID += 1
+		let shownImage = image(for: request?.url)
+		if let request, let shownImage, hasEnoughPixels(shownImage, for: request) {
 			return
 		}
-		latestLoadID += 1
 		// Observation notifies on every write, also when the value stays nil.
-		if finishedLoad != nil {
+		if shownImage == nil, finishedLoad != nil {
 			finishedLoad = nil
 		}
-		guard let url else { return }
+		guard let request else { return }
 
 		let loadID = latestLoadID
-		let result = await result(of: url, with: loader)
+		let result = await result(of: request, with: loader)
 		guard !Task.isCancelled, loadID == latestLoadID else { return }
-		finishedLoad = FinishedLoad(url: url, result: result)
+		if case .failure = result, shownImage != nil {
+			return
+		}
+		finishedLoad = FinishedLoad(request: request, result: result)
 	}
 
 	/// Does nothing unless the last load failed, so a second tap does not restart the new load.
@@ -61,9 +66,21 @@ final class RemoteImageModel {
 		attempt += 1
 	}
 
-	private func result(of url: URL, with loader: any ImageDataLoader) async -> Result<CGImage, any Error> {
+	private func image(for url: URL?) -> CGImage? {
+		guard case let .loaded(image) = state(for: url) else { return nil }
+		return image
+	}
+
+	private func hasEnoughPixels(_ image: CGImage, for request: ImageRequest) -> Bool {
+		// The decoder makes an image that covers its target or keeps every pixel.
+		let isFullSize = finishedLoad?.request.targetSize?.isCovered(by: image) != true
+		return isFullSize || request.targetSize?.isCovered(by: image) == true
+	}
+
+	private func result(of request: ImageRequest, with loader: any ImageDataLoader) async -> Result<CGImage, any Error> {
 		do {
-			return try await .success(ImageDecoder.decode(loader.data(from: url)))
+			let data = try await loader.data(from: request.url)
+			return try await .success(ImageDecoder.decode(data, covering: request.targetSize))
 		} catch {
 			return .failure(error)
 		}
