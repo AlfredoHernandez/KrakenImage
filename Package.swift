@@ -16,6 +16,7 @@ let package = Package(
 	],
 	targets: [
 		.target(name: "KrakenImage"),
+		.testTarget(name: "KrakenImageTests", dependencies: ["KrakenImage"]),
 	],
 	swiftLanguageModes: [.v6],
 )
