@@ -26,7 +26,6 @@ Run the commands from the repo root.
   - `swift build` does not work: the package needs UIKit.
 - Fast tests: `xcodebuild test -scheme KrakenImage -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.0'`
   - It runs all the tests, also the snapshot tests.
-  - Three tests in `UIKit/KrakenImageViewTests.swift` already fail on iOS 27.0: `test_load_doesNotRequestLoadImageFromRemoteOnInvalidURL`, `test_load_setsUIImageOnValidImageData` and `test_state_displaysRetryComponent_onFailedLoadedImage`. Any other failure is new. Delete this line when they pass.
 - Slow tests: none
 - Skip tests for: `README.md`, `AGENTS.md`, `LICENSE`, `.github/**`
 - Format: `base="$(git merge-base main HEAD)" && { git diff --name-only -z --diff-filter=d "$base" -- '*.swift'; git ls-files -z --others --exclude-standard -- '*.swift'; } | xargs -0 ../../scripts/swift-format.sh`
