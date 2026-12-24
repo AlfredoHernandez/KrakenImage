@@ -1,0 +1,8 @@
+/* Accessibility label of the spinner. */
+"Loading image" = "Cargando imagen";
+
+/* Button in the place of an image that did not load. */
+"Try again" = "Reintentar";
+
+/* Accessibility label of the button that loads the image again. */
+"Image not loaded, try again" = "La imagen no se cargó, reintentar";
