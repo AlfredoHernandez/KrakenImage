@@ -34,6 +34,34 @@ struct DefaultRemoteImageContentTests {
 		#expect(NSHostingController(rootView: sut).sizeThatFits(in: CGSize(width: 200, height: 200)) == expected)
 	}
 
+	@Test(arguments: [("en", "Loading image"), ("es", "Cargando imagen")])
+	func `The spinner says that the image is loading`(language: String, expected: String) {
+		let sut = host(makeSUT(phase: .loading), in: language)
+
+		#expect(sut.accessibilityElements.map(\.label) == [expected])
+	}
+
+	@Test(arguments: [
+		("en", "Image not loaded, try again", "Try again"),
+		("es", "La imagen no se cargó, reintentar", "Reintentar"),
+	])
+	func `The retry button says that the image did not load`(language: String, label: String, inputLabel: String) {
+		let sut = host(makeSUT(phase: .failure(ImageLoadingError.emptyData, retry: {})), in: language)
+
+		#expect(sut.accessibilityElements == [.init(role: .button, label: label, inputLabels: [inputLabel])])
+	}
+
+	@Test
+	func `Accessibility skips the view without a URL`() {
+		let sut = host(makeSUT(phase: .empty), in: "en")
+
+		#expect(sut.accessibilityElements.isEmpty)
+	}
+
+	private func host(_ content: some View, in language: String) -> HostedView {
+		HostedView { content.environment(\.locale, Locale(identifier: language)) }
+	}
+
 	private func makeSUT(phase: RemoteImagePhase, contentMode: ContentMode = .fit) -> DefaultRemoteImageContent {
 		DefaultRemoteImageContent(phase: phase, contentMode: contentMode)
 	}

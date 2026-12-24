@@ -117,6 +117,42 @@ struct RemoteImageTests {
 		withExtendedLifetime(sut) {}
 	}
 
+	@Test(arguments: [(label: "Cat", expected: [HostedView.AccessibilityElement(role: .image, label: "Cat")]), (label: nil, expected: [])])
+	func `The image of custom content has the label or is decorative`(label: String?, expected: [HostedView.AccessibilityElement]) async throws {
+		let url = try anyURL()
+		let loader = ImageDataLoaderSpy()
+		let phases = PhaseRecorder()
+		let sut = HostedView {
+			RemoteImage(url: url, label: label.map { Text(verbatim: $0) }) { phase in
+				phases.record(phase).accessibilityHidden(true)
+				if case let .success(image) = phase {
+					image
+				}
+			}
+			.imageDataLoader(loader)
+		}
+		try #require(await loader.wait(for: .started(url)))
+		try loader.complete(with: TestImage.data())
+
+		try #require(await phases.wait(for: .success))
+
+		#expect(sut.accessibilityElements == expected)
+	}
+
+	@Test
+	func `The image of the default content has the label`() async throws {
+		let url = try anyURL()
+		let loader = ImageDataLoaderSpy()
+		let sut = HostedView {
+			RemoteImage(url: url, label: Text(verbatim: "Cat")).imageDataLoader(loader)
+		}
+		try #require(await loader.wait(for: .started(url)))
+
+		try loader.complete(with: TestImage.data())
+
+		#expect(await sut.waitForAccessibilityElement(labeled: "Cat"))
+	}
+
 	private func makeSUT(url: URL?) -> (sut: HostedScreen, loader: ImageDataLoaderSpy, phases: PhaseRecorder) {
 		let loader = ImageDataLoaderSpy()
 		let phases = PhaseRecorder()
