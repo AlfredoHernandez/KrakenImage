@@ -84,6 +84,7 @@ struct ImageDecoderTests {
 		PixelSize(width: 2400, height: 1600),
 		PixelSize(width: 1201, height: 10),
 		PixelSize(width: 10, height: 801),
+		PixelSize(width: .max, height: 10),
 		PixelSize(width: .max, height: .max),
 	])
 	func `Never enlarges the image`(target: PixelSize) async throws {
