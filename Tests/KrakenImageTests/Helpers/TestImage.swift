@@ -1,0 +1,91 @@
+//
+//  Copyright © 2026 Jesús Alfredo Hernández Alarcón. All rights reserved.
+//
+
+import CoreGraphics
+import Foundation
+import ImageIO
+import Testing
+import UniformTypeIdentifiers
+
+/// An image split in four quadrants, each with its own color, so a test can see how it was turned.
+enum TestImage {
+	enum Quadrant: CaseIterable {
+		case red
+		case green
+		case blue
+		case white
+
+		fileprivate var components: [CGFloat] {
+			switch self {
+			case .red: [1, 0, 0, 1]
+			case .green: [0, 1, 0, 1]
+			case .blue: [0, 0, 1, 1]
+			case .white: [1, 1, 1, 1]
+			}
+		}
+	}
+
+	/// The stored pixels are red and green in the top row, blue and white in the bottom row.
+	static func data(
+		width: Int = 40,
+		height: Int = 20,
+		orientation: CGImagePropertyOrientation = .up,
+		type: UTType = .tiff,
+	) throws -> Data {
+		let context = try makeContext(width: width, height: height)
+		let size = CGSize(width: width / 2, height: height / 2)
+		let origins: [(Quadrant, CGPoint)] = [
+			(.red, CGPoint(x: 0, y: size.height)),
+			(.green, CGPoint(x: size.width, y: size.height)),
+			(.blue, .zero),
+			(.white, CGPoint(x: size.width, y: 0)),
+		]
+		for (quadrant, origin) in origins {
+			try context.setFillColor(#require(CGColor(colorSpace: colorSpace(), components: quadrant.components)))
+			context.fill(CGRect(origin: origin, size: size))
+		}
+		return try encode(#require(context.makeImage()), orientation: orientation, type: type)
+	}
+
+	/// The colors at the top left, top right, bottom left and bottom right, in that order.
+	static func quadrants(of image: CGImage) throws -> [Quadrant?] {
+		let context = try makeContext(width: image.width, height: image.height)
+		context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+		let pixels = try #require(context.data).bindMemory(to: UInt8.self, capacity: context.bytesPerRow * image.height)
+		let columns = [image.width / 4, image.width * 3 / 4]
+		let rows = [image.height / 4, image.height * 3 / 4]
+		return rows.flatMap { row in
+			columns.map { column in
+				let offset = row * context.bytesPerRow + column * 4
+				let isLit = (0 ..< 3).map { pixels[offset + $0] > 127 }
+				return Quadrant.allCases.first { $0.components.prefix(3).map { $0 == 1 } == isLit }
+			}
+		}
+	}
+
+	private static func makeContext(width: Int, height: Int) throws -> CGContext {
+		try #require(CGContext(
+			data: nil,
+			width: width,
+			height: height,
+			bitsPerComponent: 8,
+			bytesPerRow: 0,
+			space: colorSpace(),
+			bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue,
+		))
+	}
+
+	private static func colorSpace() throws -> CGColorSpace {
+		try #require(CGColorSpace(name: CGColorSpace.sRGB))
+	}
+
+	private static func encode(_ image: CGImage, orientation: CGImagePropertyOrientation, type: UTType) throws -> Data {
+		let data = NSMutableData()
+		let destination = try #require(CGImageDestinationCreateWithData(data, type.identifier as CFString, 1, nil))
+		let properties = [kCGImagePropertyOrientation: orientation.rawValue] as CFDictionary
+		CGImageDestinationAddImage(destination, image, properties)
+		try #require(CGImageDestinationFinalize(destination))
+		return data as Data
+	}
+}

@@ -9,4 +9,5 @@ public enum ImageLoadingError: Error, Equatable, Sendable {
 	case connectionFailed(URLError.Code)
 	case unexpectedStatusCode(Int)
 	case emptyData
+	case invalidImageData
 }
