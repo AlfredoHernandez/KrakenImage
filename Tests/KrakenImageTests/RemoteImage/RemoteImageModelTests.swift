@@ -287,9 +287,123 @@ struct RemoteImageModelTests {
 		try loader.complete(with: imageData(width: 40))
 		await firstLoad.value
 
-		try await sut.load(url, with: ImageDataLoaderStub(data: imageData(width: 60)))
+		try await sut.load(ImageRequest(url: url, targetSize: nil), with: ImageDataLoaderStub(data: imageData(width: 60)))
 
 		#expect(shownState(of: sut, for: url) == .loaded(width: 40))
+	}
+
+	@Test
+	func `Delivers an image that covers the target size`() async throws {
+		let url = try anyURL()
+		let (sut, loader) = makeSUT()
+
+		try await loadImage(width: 400, of: url, targetSize: .init(width: 100, height: 50), on: sut, with: loader)
+
+		#expect(shownState(of: sut, for: url) == .loaded(width: 100))
+	}
+
+	@Test(arguments: [(targetSize: PixelSize(width: 200, height: 100), expectedWidth: 200), (targetSize: nil, expectedWidth: 400)])
+	func `Keeps the image while it loads again for a bigger target size`(targetSize: PixelSize?, expectedWidth: Int) async throws {
+		let url = try anyURL()
+		let (sut, loader) = makeSUT()
+		try await loadImage(width: 400, of: url, targetSize: .init(width: 100, height: 50), on: sut, with: loader)
+
+		let load = try await startLoad(of: url, targetSize: targetSize, on: sut, with: loader)
+
+		#expect(shownState(of: sut, for: url) == .loaded(width: 100))
+		try loader.complete(at: 1, with: imageData(width: 400, height: 200))
+		await load.value
+		#expect(shownState(of: sut, for: url) == .loaded(width: expectedWidth))
+	}
+
+	@Test
+	func `A bigger target size does not replace a very long image with a narrower one`() async throws {
+		let url = try anyURL()
+		let data = try imageData(width: 800, height: 15000)
+		let (sut, loader) = makeSUT()
+		let firstLoad = try await startLoad(of: url, targetSize: .init(width: 700, height: 100), on: sut, with: loader)
+		loader.complete(with: data)
+		await firstLoad.value
+		try #require(shownState(of: sut, for: url) == .loaded(width: 700))
+
+		let load = try await startLoad(of: url, targetSize: .init(width: 900, height: 100), on: sut, with: loader)
+		loader.complete(at: 1, with: data)
+		await load.value
+
+		#expect(shownState(of: sut, for: url) == .loaded(width: 800))
+	}
+
+	@Test
+	func `Keeps the image without a new load when it covers the new target size`() async throws {
+		let url = try anyURL()
+		let (sut, loader) = makeSUT()
+		try await loadImage(width: 400, of: url, targetSize: .init(width: 100, height: 100), on: sut, with: loader)
+
+		for targetSize in [PixelSize(width: 50, height: 50), PixelSize(width: 200, height: 100)] {
+			try await sut.load(ImageRequest(url: url, targetSize: targetSize), with: ImageDataLoaderStub(data: imageData(width: 60)))
+
+			#expect(shownState(of: sut, for: url) == .loaded(width: 200))
+		}
+	}
+
+	@Test(arguments: [nil, PixelSize(width: 50, height: 50), PixelSize(width: 100, height: 100)])
+	func `Keeps an image that is smaller than the target size without a new load`(firstTargetSize: PixelSize?) async throws {
+		let url = try anyURL()
+		let (sut, loader) = makeSUT()
+		try await loadImage(width: 40, of: url, targetSize: firstTargetSize, on: sut, with: loader)
+
+		let request = ImageRequest(url: url, targetSize: .init(width: 100, height: 100))
+		try await sut.load(request, with: ImageDataLoaderStub(data: imageData(width: 60)))
+
+		#expect(shownState(of: sut, for: url) == .loaded(width: 40))
+	}
+
+	@Test
+	func `Keeps the image when the load for a bigger target size fails, and loads again when the view comes back`() async throws {
+		let url = try anyURL()
+		let biggerSize = PixelSize(width: 200, height: 100)
+		let (sut, loader) = makeSUT()
+		try await loadImage(width: 400, of: url, targetSize: .init(width: 100, height: 50), on: sut, with: loader)
+
+		let failedLoad = try await startLoad(of: url, targetSize: biggerSize, on: sut, with: loader)
+		loader.complete(at: 1, with: ImageLoadingError.emptyData)
+		await failedLoad.value
+		#expect(shownState(of: sut, for: url) == .loaded(width: 100))
+
+		let load = try await startLoad(of: url, targetSize: biggerSize, on: sut, with: loader)
+		try loader.complete(at: 2, with: imageData(width: 400, height: 200))
+		await load.value
+		#expect(shownState(of: sut, for: url) == .loaded(width: 200))
+	}
+
+	@Test
+	func `Drops the image when the URL and the target size change`() async throws {
+		let (oldURL, newURL) = try (anyURL("old"), anyURL("new"))
+		let (sut, loader) = makeSUT()
+		try await loadImage(width: 400, of: oldURL, targetSize: .init(width: 100, height: 50), on: sut, with: loader)
+
+		let load = try await startLoad(of: newURL, targetSize: .init(width: 50, height: 25), on: sut, with: loader)
+
+		#expect(shownState(of: sut, for: newURL) == .loading)
+		#expect(shownState(of: sut, for: oldURL) == .loading)
+		loader.complete(at: 1, with: ImageLoadingError.emptyData)
+		await load.value
+		#expect(shownState(of: sut, for: newURL) == .failed(.emptyData))
+	}
+
+	@Test
+	func `A late image for an old target size does not replace the image`() async throws {
+		let url = try anyURL()
+		let (smallSize, bigSize) = (PixelSize(width: 100, height: 50), PixelSize(width: 200, height: 100))
+		let (sut, loader) = makeSUT()
+		try await loadImage(width: 400, of: url, targetSize: smallSize, on: sut, with: loader)
+		let oldLoad = try await startLoad(of: url, targetSize: bigSize, on: sut, with: loader)
+		try await sut.load(ImageRequest(url: url, targetSize: smallSize), with: ImageDataLoaderStub(data: imageData(width: 60)))
+
+		try loader.complete(at: 1, with: imageData(width: 400, height: 200))
+		await oldLoad.value
+
+		#expect(shownState(of: sut, for: url) == .loaded(width: 100))
 	}
 
 	private enum ShownState: Equatable {
@@ -304,10 +418,27 @@ struct RemoteImageModelTests {
 		(RemoteImageModel(), ImageDataLoaderSpy())
 	}
 
-	private func startLoad(of url: URL, on sut: RemoteImageModel, with loader: ImageDataLoaderSpy) async throws -> Task<Void, Never> {
+	private func loadImage(
+		width: Int,
+		of url: URL,
+		targetSize: PixelSize?,
+		on sut: RemoteImageModel,
+		with loader: ImageDataLoaderSpy,
+	) async throws {
+		let load = try await startLoad(of: url, targetSize: targetSize, on: sut, with: loader)
+		try loader.complete(with: imageData(width: width, height: width / 2))
+		await load.value
+	}
+
+	private func startLoad(
+		of url: URL,
+		targetSize: PixelSize? = nil,
+		on sut: RemoteImageModel,
+		with loader: ImageDataLoaderSpy,
+	) async throws -> Task<Void, Never> {
 		let earlierRequests = loader.requestedURLs.count
 		let load = Task {
-			await sut.load(url, with: loader)
+			await sut.load(ImageRequest(url: url, targetSize: targetSize), with: loader)
 			if loader.requestedURLs.count == earlierRequests {
 				loader.finishEvents()
 			}
@@ -336,8 +467,8 @@ struct RemoteImageModelTests {
 		try #require(URL(string: "https://example.com/\(name).png"))
 	}
 
-	private func imageData(width: Int = 40) throws -> Data {
-		try TestImage.data(width: width)
+	private func imageData(width: Int = 40, height: Int = 20) throws -> Data {
+		try TestImage.data(width: width, height: height)
 	}
 
 	private struct ImageDataLoaderStub: ImageDataLoader {

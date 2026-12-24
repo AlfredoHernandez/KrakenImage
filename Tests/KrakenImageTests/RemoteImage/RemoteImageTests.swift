@@ -119,8 +119,8 @@ struct RemoteImageTests {
 		let url = try anyURL()
 		let loader = ImageDataLoaderSpy()
 		let phases = PhaseRecorder()
-		let sut = HostedScreen(url: url, loader: loader) { url in
-			RemoteImage(url: url) { phase in
+		let sut = HostedScreen(url: url, loader: loader) { screen in
+			RemoteImage(url: screen.url) { phase in
 				if case .success = phase {
 					phases.record(phase)
 				}
@@ -139,8 +139,8 @@ struct RemoteImageTests {
 		let url = try anyURL()
 		let loader = ImageDataLoaderSpy()
 		let phases = PhaseRecorder()
-		let sut = HostedScreen(url: url, loader: loader) { url in
-			RemoteImage(url: url) { phase in
+		let sut = HostedScreen(url: url, loader: loader) { screen in
+			RemoteImage(url: screen.url) { phase in
 				Text(verbatim: "First")
 				phases.record(phase)
 			}
@@ -206,11 +206,114 @@ struct RemoteImageTests {
 		#expect(await sut.waitForAccessibilityElement(labeled: "Cat: image not loaded, try again"))
 	}
 
-	private func makeSUT(url: URL?) -> (sut: HostedScreen, loader: ImageDataLoaderSpy, phases: PhaseRecorder) {
+	@Test(arguments: [1, 3] as [CGFloat])
+	func `The image covers the target size in points at each display scale`(displayScale: CGFloat) async throws {
+		let url = try anyURL()
+		let (sut, loader, phases) = makeSUT(url: url, targetSize: CGSize(width: 10, height: 10), displayScale: displayScale)
+		try #require(await loader.wait(for: .started(url)))
+
+		try loader.complete(with: TestImage.data(width: 400, height: 200))
+
+		try #require(await phases.wait(for: .success))
+		#expect(phases.imageSize == CGSize(width: 20, height: 10))
+		withExtendedLifetime(sut) {}
+	}
+
+	@Test(arguments: [nil, .zero, CGSize(width: -10, height: 10), CGSize(width: CGFloat.infinity, height: 10)] as [CGSize?])
+	func `The image has a point for each pixel without a valid target size`(targetSize: CGSize?) async throws {
+		let url = try anyURL()
+		let (sut, loader, phases) = makeSUT(url: url, targetSize: targetSize, displayScale: 3)
+		try #require(await loader.wait(for: .started(url)))
+
+		try loader.complete(with: TestImage.data(width: 400, height: 200))
+
+		try #require(await phases.wait(for: .success))
+		#expect(phases.imageSize == CGSize(width: 400, height: 200))
+		withExtendedLifetime(sut) {}
+	}
+
+	@Test(arguments: [
+		(targetSide: 20, displayScale: 1, expected: CGSize(width: 40, height: 20)),
+		(targetSide: 10, displayScale: 3, expected: CGSize(width: 20, height: 10)),
+	] as [(targetSide: CGFloat, displayScale: CGFloat, expected: CGSize)])
+	func `Keeps the image while it loads again for more pixels`(targetSide: CGFloat, displayScale: CGFloat, expected: CGSize) async throws {
+		let url = try anyURL()
+		let (sut, loader, phases) = makeSUT(url: url, targetSize: CGSize(width: 10, height: 10))
+		try #require(await loader.wait(for: .started(url)))
+		try loader.complete(with: TestImage.data(width: 400, height: 200))
+		try #require(await phases.wait(for: .success))
+		let earlierPhases = phases.recordedNames.count
+
+		sut.screen.targetSize = CGSize(width: targetSide, height: targetSide)
+		sut.screen.displayScale = displayScale
+
+		try #require(await loader.wait(for: .started(url)))
+		try loader.complete(at: 1, with: TestImage.data(width: 400, height: 200))
+		#expect(await phases.waitForImage(of: expected))
+		#expect(phases.recordedNames.dropFirst(earlierPhases).allSatisfy { $0 == .success })
+	}
+
+	@Test
+	func `Loads again when the target size changes after a failure`() async throws {
+		let url = try anyURL()
+		let (sut, loader, phases) = makeSUT(url: url, targetSize: CGSize(width: 10, height: 10))
+		try #require(await loader.wait(for: .started(url)))
+		loader.complete(with: ImageLoadingError.emptyData)
+		try #require(await phases.wait(for: .failure))
+
+		sut.screen.targetSize = CGSize(width: 20, height: 20)
+
+		try #require(await loader.wait(for: .started(url)))
+		#expect(await phases.wait(for: .loading))
+		try loader.complete(at: 1, with: TestImage.data(width: 400, height: 200))
+		try #require(await phases.wait(for: .success))
+		#expect(phases.imageSize == CGSize(width: 40, height: 20))
+	}
+
+	@Test
+	func `Starts the first load again when the target size changes`() async throws {
+		let url = try anyURL()
+		let (sut, loader, phases) = makeSUT(url: url, targetSize: CGSize(width: 10, height: 10))
+		try #require(await loader.wait(for: .started(url)))
+
+		sut.screen.targetSize = CGSize(width: 20, height: 20)
+
+		try #require(await loader.wait(for: .cancelled(url)))
+		try #require(await loader.wait(for: .started(url)))
+		loader.complete(at: 0, with: CancellationError())
+		try loader.complete(at: 1, with: TestImage.data(width: 400, height: 200))
+		try #require(await phases.wait(for: .success))
+		#expect(phases.imageSize == CGSize(width: 40, height: 20))
+		#expect(!phases.recordedNames.contains(.failure))
+	}
+
+	@Test
+	func `The default content loads again for a bigger target size`() async throws {
+		let url = try anyURL()
+		let loader = ImageDataLoaderSpy()
+		let sut = HostedScreen(url: url, targetSize: CGSize(width: 10, height: 10), loader: loader) { screen in
+			RemoteImage(url: screen.url, targetSize: screen.targetSize, label: Text(verbatim: "Cat"))
+		}
+		try #require(await loader.wait(for: .started(url)))
+		try loader.complete(with: TestImage.data(width: 400, height: 200))
+		try #require(await sut.view.waitForAccessibilityElement(labeled: "Cat"))
+
+		sut.screen.targetSize = CGSize(width: 20, height: 20)
+
+		try #require(await loader.wait(for: .started(url)))
+		#expect(sut.view.accessibilityElements == [.init(role: .image, label: "Cat")])
+		try loader.complete(at: 1, with: TestImage.data())
+	}
+
+	private func makeSUT(
+		url: URL?,
+		targetSize: CGSize? = nil,
+		displayScale: CGFloat = 1,
+	) -> (sut: HostedScreen, loader: ImageDataLoaderSpy, phases: PhaseRecorder) {
 		let loader = ImageDataLoaderSpy()
 		let phases = PhaseRecorder()
-		let sut = HostedScreen(url: url, loader: loader) { url in
-			RemoteImage(url: url) { phase in phases.record(phase) }
+		let sut = HostedScreen(url: url, targetSize: targetSize, displayScale: displayScale, loader: loader) { screen in
+			RemoteImage(url: screen.url, targetSize: screen.targetSize) { phase in phases.record(phase) }
 		}
 		return (sut, loader, phases)
 	}
@@ -231,7 +334,9 @@ private final class PhaseRecorder {
 
 	private let names: AsyncStream<Name>
 	private let namesContinuation: AsyncStream<Name>.Continuation
+	private(set) var recordedNames = [Name]()
 	private(set) var retry: @MainActor () -> Void = {}
+	private var image: Image?
 
 	init() {
 		(names, namesContinuation) = AsyncStream.makeStream()
@@ -239,14 +344,38 @@ private final class PhaseRecorder {
 
 	func record(_ phase: RemoteImagePhase) -> Text {
 		switch phase {
-		case .empty: namesContinuation.yield(.empty)
-		case .loading: namesContinuation.yield(.loading)
-		case .success: namesContinuation.yield(.success)
+		case .empty: append(.empty)
+
+		case .loading: append(.loading)
+
+		case let .success(image):
+			self.image = image
+			append(.success)
+
 		case let .failure(_, retry):
 			self.retry = retry
-			namesContinuation.yield(.failure)
+			append(.failure)
 		}
 		return Text(verbatim: "Phase")
+	}
+
+	private func append(_ name: Name) {
+		recordedNames.append(name)
+		namesContinuation.yield(name)
+	}
+
+	/// The size in points that the image has when it is not resizable.
+	var imageSize: CGSize? {
+		image.map { NSHostingController(rootView: $0).view.fittingSize }
+	}
+
+	func waitForImage(of size: CGSize) async -> Bool {
+		for await name in names where name == .success {
+			if imageSize == size {
+				return true
+			}
+		}
+		return false
 	}
 
 	func wait(for expected: Name) async -> Bool {
@@ -261,11 +390,15 @@ private final class PhaseRecorder {
 @Observable
 private final class Screen {
 	var url: URL?
+	var targetSize: CGSize?
+	var displayScale: CGFloat
 	var loader: any ImageDataLoader
 	var isShown = true
 
-	init(url: URL?, loader: any ImageDataLoader) {
+	init(url: URL?, targetSize: CGSize?, displayScale: CGFloat, loader: any ImageDataLoader) {
 		self.url = url
+		self.targetSize = targetSize
+		self.displayScale = displayScale
 		self.loader = loader
 	}
 }
@@ -273,10 +406,16 @@ private final class Screen {
 @MainActor
 private final class HostedScreen {
 	let screen: Screen
-	private let view: HostedView
+	let view: HostedView
 
-	init(url: URL?, loader: any ImageDataLoader, @ViewBuilder content: @escaping (URL?) -> some View) {
-		let screen = Screen(url: url, loader: loader)
+	init(
+		url: URL?,
+		targetSize: CGSize? = nil,
+		displayScale: CGFloat = 1,
+		loader: any ImageDataLoader,
+		@ViewBuilder content: @escaping (Screen) -> some View,
+	) {
+		let screen = Screen(url: url, targetSize: targetSize, displayScale: displayScale, loader: loader)
 		self.screen = screen
 		view = HostedView { ScreenView(screen: screen, content: content) }
 	}
@@ -284,11 +423,13 @@ private final class HostedScreen {
 
 private struct ScreenView<Content: View>: View {
 	let screen: Screen
-	@ViewBuilder let content: (URL?) -> Content
+	@ViewBuilder let content: (Screen) -> Content
 
 	var body: some View {
 		if screen.isShown {
-			content(screen.url).imageDataLoader(screen.loader)
+			content(screen)
+				.imageDataLoader(screen.loader)
+				.environment(\.displayScale, screen.displayScale)
 		}
 	}
 }

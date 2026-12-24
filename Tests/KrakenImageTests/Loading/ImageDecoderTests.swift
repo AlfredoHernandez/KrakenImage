@@ -50,10 +50,118 @@ struct ImageDecoderTests {
 		#expect(image.height == 40)
 	}
 
-	@Test(arguments: ["", "<html>Not found</html>"])
-	func `Throws invalid image data when the data is not an image`(text: String) async {
+	@Test(arguments: [
+		(source: PixelSize(width: 1200, height: 800), target: PixelSize(width: 300, height: 300), expected: PixelSize(width: 450, height: 300)),
+		(source: PixelSize(width: 800, height: 1200), target: PixelSize(width: 300, height: 300), expected: PixelSize(width: 300, height: 450)),
+		(source: PixelSize(width: 1200, height: 800), target: PixelSize(width: 300, height: 200), expected: PixelSize(width: 300, height: 200)),
+		(source: PixelSize(width: 3000, height: 30), target: PixelSize(width: 15, height: 15), expected: PixelSize(width: 1500, height: 15)),
+		(source: PixelSize(width: 30, height: 3000), target: PixelSize(width: 15, height: 15), expected: PixelSize(width: 15, height: 1500)),
+	])
+	func `Delivers the smallest image that covers the target`(source: PixelSize, target: PixelSize, expected: PixelSize) async throws {
+		for type in [UTType.png, .jpeg, .tiff] {
+			let data = try TestImage.data(width: source.width, height: source.height, type: type)
+
+			let image = try await ImageDecoder.decode(data, covering: target)
+
+			#expect(PixelSize(width: image.width, height: image.height) == expected)
+		}
+	}
+
+	@Test(arguments: [CGImagePropertyOrientation.leftMirrored, .right, .rightMirrored, .left])
+	func `Covers the target with the upright sides of an image stored on its side`(orientation: CGImagePropertyOrientation) async throws {
+		let data = try TestImage.data(width: 1200, height: 800, orientation: orientation)
+		let fullSizeImage = try await ImageDecoder.decode(data)
+
+		let image = try await ImageDecoder.decode(data, covering: PixelSize(width: 100, height: 600))
+
+		#expect(image.width == 400)
+		#expect(image.height == 600)
+		#expect(try TestImage.quadrants(of: image) == TestImage.quadrants(of: fullSizeImage))
+	}
+
+	@Test(arguments: [
+		PixelSize(width: 1200, height: 800),
+		PixelSize(width: 2400, height: 1600),
+		PixelSize(width: 1201, height: 10),
+		PixelSize(width: 10, height: 801),
+		PixelSize(width: .max, height: 10),
+		PixelSize(width: .max, height: .max),
+	])
+	func `Never enlarges the image`(target: PixelSize) async throws {
+		let data = try TestImage.data(width: 1200, height: 800)
+
+		let image = try await ImageDecoder.decode(data, covering: target)
+
+		#expect(image.width == 1200)
+		#expect(image.height == 800)
+	}
+
+	@Test(arguments: [CGImagePropertyOrientation.up, .right], [73, 144])
+	func `Covers the target with a small image when the pixels are not square`(orientation: CGImagePropertyOrientation, dpiHeight: Int) async throws {
+		for type in [UTType.png, .jpeg, .heic] {
+			let dpi = CGSize(width: 72, height: dpiHeight)
+			let data = try TestImage.data(width: 1200, height: 800, orientation: orientation, dpi: dpi, type: type)
+
+			let image = try await ImageDecoder.decode(data, covering: PixelSize(width: 100, height: 100))
+
+			#expect(min(image.width, image.height) >= 100)
+			#expect(max(image.width, image.height) <= 310)
+		}
+	}
+
+	@Test(arguments: [nil, PixelSize(width: 900, height: 100)])
+	func `Delivers every pixel of an image with a side longer than 10,000 pixels`(target: PixelSize?) async throws {
+		let data = try TestImage.data(width: 800, height: 15000, type: .jpeg)
+
+		let image = try await ImageDecoder.decode(data, covering: target)
+
+		#expect(image.width == 800)
+		#expect(image.height == 15000)
+	}
+
+	@Test(arguments: [
+		(source: PixelSize(width: 753, height: 639), target: PixelSize(width: 377, height: 59), type: UTType.jpeg),
+		(source: PixelSize(width: 87, height: 631), target: PixelSize(width: 19, height: 19), type: .jpeg),
+		(source: PixelSize(width: 39, height: 254), target: PixelSize(width: 4, height: 15), type: .png),
+	])
+	func `Covers the target when ImageIO rounds a side down`(source: PixelSize, target: PixelSize, type: UTType) async throws {
+		let data = try TestImage.data(width: source.width, height: source.height, type: type)
+
+		let image = try await ImageDecoder.decode(data, covering: target)
+
+		#expect(image.width >= target.width)
+		#expect(image.height >= target.height)
+		#expect(image.width < source.width)
+	}
+
+	@Test
+	func `Delivers the full size when ImageIO cannot make a smaller image`() async throws {
+		let data = try TestImage.data(width: 546, height: 4, type: .heic)
+
+		let image = try await ImageDecoder.decode(data, covering: PixelSize(width: 100, height: 1))
+
+		#expect(image.width == 546)
+		#expect(image.height == 4)
+	}
+
+	@Test
+	@available(macOS 15, iOS 18, tvOS 18, watchOS 11, visionOS 2, *)
+	@MainActor
+	func `Decodes outside the main actor when the main actor asks`() async throws {
+		let data = try TestImage.data()
+		let executor = TaskExecutorSpy()
+
+		_ = try await withTaskExecutorPreference(executor) {
+			try await ImageDecoder.decode(data)
+		}
+
+		#expect(executor.jobCount > 0)
+	}
+
+	@Test(arguments: ["", "<html>Not found</html>"], [nil, PixelSize(width: 10, height: 10)])
+	func `Throws invalid image data when the data is not an image`(text: String, target: PixelSize?) async {
 		await #expect(throws: ImageLoadingError.invalidImageData) {
-			try await ImageDecoder.decode(Data(text.utf8))
+			try await ImageDecoder.decode(Data(text.utf8), covering: target)
 		}
 	}
 
