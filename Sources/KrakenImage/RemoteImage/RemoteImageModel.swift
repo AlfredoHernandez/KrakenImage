@@ -43,7 +43,10 @@ final class RemoteImageModel {
 			return
 		}
 		latestLoadID += 1
-		finishedLoad = nil
+		// Observation notifies on every write, also when the value stays nil.
+		if finishedLoad != nil {
+			finishedLoad = nil
+		}
 		guard let url else { return }
 
 		let loadID = latestLoadID

@@ -4,6 +4,8 @@
 
 @testable import KrakenImage
 import Foundation
+import Observation
+import os
 import Testing
 
 @MainActor
@@ -36,6 +38,27 @@ struct RemoteImageModelTests {
 		#expect(shownState(of: sut, for: url) == .loading)
 		try loader.complete(with: imageData())
 		await load.value
+	}
+
+	@Test
+	func `Does not notify observers when the first load starts`() async throws {
+		let url = try anyURL()
+		let (sut, loader) = makeSUT()
+		let hasChanged = OSAllocatedUnfairLock(initialState: false)
+		withObservationTracking {
+			_ = sut.state(for: url)
+		} onChange: {
+			hasChanged.withLock { $0 = true }
+		}
+
+		let load = try await startLoad(of: url, on: sut, with: loader)
+		let hasChangedAtStart = hasChanged.withLock { $0 }
+		try loader.complete(with: imageData())
+		await load.value
+		let hasChangedAtEnd = hasChanged.withLock { $0 }
+
+		#expect(!hasChangedAtStart)
+		#expect(hasChangedAtEnd)
 	}
 
 	@Test
