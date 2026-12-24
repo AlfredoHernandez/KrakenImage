@@ -1,35 +1,31 @@
 # KrakenImage
 
-Swift package that downloads an image from a URL and shows it in a UIKit view, with a loading indicator and, when the load fails, a retry icon that has no tap action yet. iOS 13 and later.
+Open source Swift package that will load web images in SwiftUI. For now it only downloads the image's data: the view, decoding and caching are not built yet. Swift 6 language mode, no dependencies. iOS 17, macOS 14, tvOS 17, watchOS 10 and visionOS 1, and later.
 
 ## Git
 
 - Branch names use the `feature/`, `fix/`, `chore/` or `docs/` prefix.
-- Commit subjects have no ticket prefix.
-- The package has no version tags yet. Tagging is a release: ask first. Apps cannot use a version tag while `KrakenNetwork` is a branch dependency: SwiftPM rejects it.
+- PR titles start with the ticket, such as `[KIMG-1]`. Commit subjects have no ticket prefix.
+- The package has no version tags yet. Tagging is a release: ask first.
 
 ## Map
 
-- `Sources/KrakenImage/Network Client/`: the public `KrakenImageDataLoader` protocol and its remote implementation, which uses `KrakenNetwork`.
-- `Sources/KrakenImage/UIImageView/`: `KrakenImageBuilder`, the entry point that apps call, and the view and controller behind it.
-- `Sources/KrakenImage/Helpers/`: small helpers, such as the decorator that delivers results on the main thread.
-- `Tests/KrakenImageTests/`: XCTest tests. The snapshot tests are in `UIKit/KrakenImageViewTests.swift`, and their images in `UIKit/__Snapshots__/`.
-
-`KrakenNetwork` follows its `main` branch, so a change there can break this package. `Package.resolved` holds the commit in use.
+- `Sources/KrakenImage/Loading/`: the `ImageDataLoader` protocol, its `URLSession` implementation and the errors that it throws.
+- `Tests/KrakenImageTests/`: Swift Testing tests, in the same folders as the sources.
+- `Tests/KrakenImageTests/Helpers/`: `URLProtocolStub`, which answers the requests of a test session, so no test uses the network. Each test gets its own URL, because tests run in parallel.
 
 ## Project commands
 
 Run the commands from the repo root.
 
 - Platform: ios
-- Build: `xcodebuild build -scheme KrakenImage -destination 'generic/platform=iOS Simulator'`
-  - `swift build` does not work: the package needs UIKit.
-- Fast tests: `xcodebuild test -scheme KrakenImage -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.0'`
-  - It runs all the tests, also the snapshot tests.
+- Build: `swift build`
+  - It compiles only the macOS code. Before each PR, also build for iOS: `xcodebuild build -scheme KrakenImage -destination 'generic/platform=iOS Simulator'`. For the other platforms, change `iOS` to `tvOS`, `watchOS` or `visionOS`.
+- Fast tests: `swift test`
 - Slow tests: none
 - Skip tests for: `README.md`, `AGENTS.md`, `LICENSE`, `.github/**`
 - Format: `base="$(git merge-base main HEAD)" && { git diff --name-only -z --diff-filter=d "$base" -- '*.swift'; git ls-files -z --others --exclude-standard -- '*.swift'; } | xargs -0 ../../scripts/swift-format.sh`
   - It uses Atelier's script, so it works only when the repo is in Atelier's `repositories/`.
-- Tickets: none
+- Tickets: plane, project KIMG
 - CI: none
   - Run the build and the tests locally before each merge.
