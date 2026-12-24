@@ -28,7 +28,7 @@ final class SharedTasks<Key: Hashable & Sendable, Value: Sendable> {
 		return try await withTaskCancellationHandler {
 			try await withCheckedThrowingContinuation { shared.waiters[waiterID] = $0 }
 		} onCancel: {
-			Task { await self.cancelWaiter(waiterID, of: shared) }
+			Task { @MainActor in self.cancelWaiter(waiterID, of: shared) }
 		}
 	}
 
