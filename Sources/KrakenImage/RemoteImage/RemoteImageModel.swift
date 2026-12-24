@@ -21,7 +21,6 @@ final class RemoteImageModel {
 		let result: Result<CGImage, any Error>
 	}
 
-	/// Changes when a retry needs a new load.
 	private(set) var attempt = 0
 	private var finishedLoad: FinishedLoad?
 	@ObservationIgnored private var latestLoadID = 0

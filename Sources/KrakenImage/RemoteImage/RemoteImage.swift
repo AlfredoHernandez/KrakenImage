@@ -5,6 +5,8 @@
 import SwiftUI
 
 /// Loads the image when it appears, cancels the load when it disappears and starts again when the URL changes.
+///
+/// Give it a frame or an aspect ratio, because its size can change when the image arrives.
 public struct RemoteImage<Content: View>: View {
 	private struct LoadID: Equatable {
 		let url: URL?
@@ -17,7 +19,7 @@ public struct RemoteImage<Content: View>: View {
 	@State private var model = RemoteImageModel()
 	@Environment(\.imageDataLoader) private var loader
 
-	/// - Parameter label: What the image shows, for accessibility. The image is decorative without it.
+	/// - Parameter label: The accessibility label of the image, which is decorative without it.
 	public init(url: URL?, label: Text? = nil, @ViewBuilder content: @escaping (RemoteImagePhase) -> Content) {
 		self.url = url
 		self.label = label
@@ -52,7 +54,7 @@ public struct RemoteImage<Content: View>: View {
 public extension RemoteImage where Content == DefaultRemoteImageContent {
 	/// - Parameters:
 	///   - contentMode: `.fit` shows the whole image. `.fill` covers the space of the view and cuts what does not fit.
-	///   - label: What the image shows, for accessibility. The image is decorative without it.
+	///   - label: The accessibility label of the image. The button to try again also says it.
 	init(url: URL?, contentMode: ContentMode = .fit, label: Text? = nil) {
 		self.init(url: url, label: label) { phase in
 			DefaultRemoteImageContent(phase: phase, contentMode: contentMode, label: label)

@@ -17,7 +17,7 @@ struct AvatarView: View {
 }
 ```
 
-`RemoteImage` shows a spinner while the image loads and a button to try again if it fails. To use your own views, switch over the phase:
+`RemoteImage` shows a spinner while the image loads and a button to try again if it fails. Give it a frame or an aspect ratio, because its size can change when the image arrives. To use your own views, switch over the phase:
 
 ```swift
 RemoteImage(url: url, label: Text("Profile photo")) { phase in
@@ -34,4 +34,4 @@ VoiceOver reads the `label`. Without one, the image is decorative and VoiceOver 
 
 ## Status
 
-Version 1.0 is in progress, and the API can still change. There is no cache yet, so each view downloads its image, and images decode at their full size.
+Version 1.0 is in progress, and the API can still change. There is no image cache yet, so each view decodes its image again, at its full size. Downloads use the HTTP cache of `URLSession.shared`, unless you set another loader.
