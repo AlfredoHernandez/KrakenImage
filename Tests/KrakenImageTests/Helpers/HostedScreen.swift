@@ -17,7 +17,7 @@ final class HostedScreen {
 		var displayScale: CGFloat
 		var loader: any ImageDataLoader
 		var isShown = true
-		let cache = ImageCache(memoryLimit: .max)
+		let cache = ImageCache()
 
 		init(url: URL?, targetSize: CGSize?, displayScale: CGFloat, loader: any ImageDataLoader) {
 			self.url = url

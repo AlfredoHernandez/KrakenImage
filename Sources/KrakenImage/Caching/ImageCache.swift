@@ -11,26 +11,25 @@ import Foundation
 /// you call `removeAll()`. Images on disk follow it.
 @MainActor
 public final class ImageCache {
-	public static let shared = ImageCache(memoryLimit: defaultMemoryLimit, diskCache: .images)
+	public static let shared = ImageCache(diskCache: .images) { SystemImageMemoryCache(limit: memoryLimit) }
 
-	private static let defaultMemoryLimit = Int(min(ProcessInfo.processInfo.physicalMemory / 16, 256 * 1024 * 1024))
+	private static let memoryLimit = Int(min(ProcessInfo.processInfo.physicalMemory / 16, 256 * 1024 * 1024))
 
 	/// To clear the cache is to replace the store, so a load that is still running cannot fill the new one.
 	private(set) var store: ImageStore
-	private let memoryLimit: Int
 	private let diskCache: URLCache?
+	private let makeMemoryCache: @MainActor () -> any ImageMemoryCache
 
-	/// The limit is in bytes of the decoded images.
-	init(memoryLimit: Int, diskCache: URLCache? = nil) {
-		self.memoryLimit = memoryLimit
+	init(diskCache: URLCache?, makeMemoryCache: @escaping @MainActor () -> any ImageMemoryCache) {
 		self.diskCache = diskCache
-		store = ImageStore(memoryLimit: memoryLimit, usesStoredResponses: true)
+		self.makeMemoryCache = makeMemoryCache
+		store = ImageStore(images: makeMemoryCache(), usesStoredResponses: true)
 	}
 
 	/// The images that already show stay. A loader with its own `URLSession` keeps the HTTP cache of that session.
 	public func removeAll() {
 		// URLCache deletes its responses some time after this call, so until then it could still serve them.
-		store = ImageStore(memoryLimit: memoryLimit, usesStoredResponses: false)
+		store = ImageStore(images: makeMemoryCache(), usesStoredResponses: false)
 		diskCache?.removeAllCachedResponses()
 	}
 }

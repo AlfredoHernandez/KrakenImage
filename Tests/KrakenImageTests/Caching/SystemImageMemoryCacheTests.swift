@@ -1,0 +1,55 @@
+//
+//  Copyright © 2026 Jesús Alfredo Hernández Alarcón. All rights reserved.
+//
+
+@testable import KrakenImage
+import CoreGraphics
+import Foundation
+import Testing
+
+@MainActor
+struct SystemImageMemoryCacheTests {
+	@Test
+	func `Keeps an image whose bitmap has exactly the size of the limit`() async throws {
+		let image = try await makeImage()
+		let sut = SystemImageMemoryCache(limit: image.bytesPerRow * image.height)
+		let unlimited = SystemImageMemoryCache(limit: .max)
+
+		sut.insert(image, for: key("a"))
+		unlimited.insert(image, for: key("a"))
+
+		// The system can empty both when it needs memory.
+		#expect(sut.image(for: key("a")) === unlimited.image(for: key("a")))
+	}
+
+	@Test
+	func `Does not keep an image whose bitmap is larger than the limit`() async throws {
+		let image = try await makeImage()
+		let sut = SystemImageMemoryCache(limit: image.bytesPerRow * image.height - 1)
+
+		sut.insert(image, for: key("a"))
+
+		#expect(sut.image(for: key("a")) == nil)
+	}
+
+	@Test
+	func `Drops images when all of them are larger than the limit`() async throws {
+		let images = try await [makeImage(), makeImage(), makeImage()]
+		let sut = SystemImageMemoryCache(limit: images[0].bytesPerRow * images[0].height * 2)
+		let keys = [key("a"), key("b"), key("c")]
+
+		for (key, image) in zip(keys, images) {
+			sut.insert(image, for: key)
+		}
+
+		#expect(keys.count { sut.image(for: $0) != nil } <= 2)
+	}
+
+	private func makeImage() async throws -> CGImage {
+		try await ImageDecoder.decode(TestImage.data(width: 40, height: 20))
+	}
+
+	private func key(_ name: String) -> ImageKey {
+		ImageKey(loader: URLSessionImageDataLoader(session: .shared), request: ImageRequest(url: URL(filePath: "/\(name)"), targetSize: nil))
+	}
+}

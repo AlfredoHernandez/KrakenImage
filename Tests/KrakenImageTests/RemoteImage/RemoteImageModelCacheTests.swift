@@ -24,7 +24,7 @@ struct RemoteImageModelCacheTests {
 
 	@Test
 	func `Keeps a cached image that it showed after the cache is cleared`() async throws {
-		let cache = ImageCache(memoryLimit: .max)
+		let cache = ImageCache()
 		let pipeline = try makePipeline(cache: cache)
 		let image = try await pipeline.image(for: request())
 		let sut = RemoteImageModel()
@@ -52,7 +52,7 @@ struct RemoteImageModelCacheTests {
 	@Test
 	func `Shows the failure until a retry, and then the cached image at once`() async throws {
 		let loader = ImageDataLoaderSpy()
-		let pipeline = ImagePipeline(loader: loader, cache: ImageCache(memoryLimit: .max))
+		let pipeline = ImagePipeline(loader: loader, cache: ImageCache())
 		let sut = RemoteImageModel()
 		let request = request()
 		let failed = await startWaiting { await sut.load(request, with: pipeline) }
@@ -70,7 +70,7 @@ struct RemoteImageModelCacheTests {
 		#expect(shownImage(of: sut, for: request, in: pipeline) === image)
 	}
 
-	private func makePipeline(cache: ImageCache = ImageCache(memoryLimit: .max)) throws -> ImagePipeline {
+	private func makePipeline(cache: ImageCache = ImageCache()) throws -> ImagePipeline {
 		try ImagePipeline(loader: ImageDataLoaderStub(data: TestImage.data(width: 400, height: 200)), cache: cache)
 	}
 

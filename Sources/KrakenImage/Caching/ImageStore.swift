@@ -7,13 +7,13 @@ import Foundation
 
 @MainActor
 final class ImageStore {
-	private let images: ImageMemoryCache
+	private let images: any ImageMemoryCache
 	private var storedResponses: StoredResponses
 	private let downloads = SharedTasks<ImageKey, Data>()
 	private let loads = SharedTasks<ImageKey, CGImage>()
 
-	init(memoryLimit: Int, usesStoredResponses: Bool) {
-		images = ImageMemoryCache(limit: memoryLimit)
+	init(images: any ImageMemoryCache, usesStoredResponses: Bool) {
+		self.images = images
 		storedResponses = StoredResponses(areUsedByDefault: usesStoredResponses)
 	}
 

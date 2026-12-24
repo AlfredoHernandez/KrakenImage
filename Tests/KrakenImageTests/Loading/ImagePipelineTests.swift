@@ -138,7 +138,7 @@ struct ImagePipelineTests {
 
 	@Test
 	func `Two loaders do not share images or downloads`() async throws {
-		let cache = ImageCache(memoryLimit: .max)
+		let cache = ImageCache()
 		let (sut, loader) = makeSUT(cache: cache)
 		let (other, otherLoader) = makeSUT(cache: cache)
 		let load = await startLoad(on: sut)
@@ -158,7 +158,7 @@ struct ImagePipelineTests {
 
 	@Test
 	func `Equal loaders share images`() async throws {
-		let cache = ImageCache(memoryLimit: .max)
+		let cache = ImageCache()
 		let data = try imageData()
 		let sut = ImagePipeline(loader: ImageDataLoaderStub(data: data), cache: cache)
 
@@ -187,7 +187,7 @@ struct ImagePipelineTests {
 		#expect(sut.cachedImage(for: request()) == nil)
 	}
 
-	private func makeSUT(cache: ImageCache = ImageCache(memoryLimit: .max)) -> (sut: ImagePipeline, loader: ImageDataLoaderSpy) {
+	private func makeSUT(cache: ImageCache = ImageCache()) -> (sut: ImagePipeline, loader: ImageDataLoaderSpy) {
 		let loader = ImageDataLoaderSpy()
 		return (ImagePipeline(loader: loader, cache: cache), loader)
 	}
