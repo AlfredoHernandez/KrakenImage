@@ -3,7 +3,7 @@
 //
 
 #if canImport(AppKit)
-import KrakenImage
+@testable import KrakenImage
 import SwiftUI
 
 /// A hosted view whose content changes when the test changes the screen.
@@ -17,6 +17,7 @@ final class HostedScreen {
 		var displayScale: CGFloat
 		var loader: any ImageDataLoader
 		var isShown = true
+		let cache = ImageCache(memoryLimit: .max)
 
 		init(url: URL?, targetSize: CGSize?, displayScale: CGFloat, loader: any ImageDataLoader) {
 			self.url = url
@@ -50,6 +51,7 @@ private struct ScreenView<Content: View>: View {
 		if screen.isShown {
 			content(screen)
 				.imageDataLoader(screen.loader)
+				.environment(\.imageCache, screen.cache)
 				.environment(\.displayScale, screen.displayScale)
 		}
 	}

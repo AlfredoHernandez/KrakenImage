@@ -470,12 +470,16 @@ struct RemoteImageModelTests {
 	private func imageData(width: Int = 40, height: Int = 20) throws -> Data {
 		try TestImage.data(width: width, height: height)
 	}
+}
 
-	private struct ImageDataLoaderStub: ImageDataLoader {
-		let data: Data
+/// Without a cache, every load makes its own request, so a test can choose the order in which they end.
+private extension RemoteImageModel {
+	func state(for url: URL?) -> State {
+		let pipeline = ImagePipeline(loader: ImageDataLoaderSpy(), cache: nil)
+		return state(for: url.map { ImageRequest(url: $0, targetSize: nil) }, in: pipeline)
+	}
 
-		func data(from _: URL) async throws -> Data {
-			data
-		}
+	func load(_ request: ImageRequest?, with loader: any ImageDataLoader) async {
+		await load(request, with: ImagePipeline(loader: loader, cache: nil))
 	}
 }

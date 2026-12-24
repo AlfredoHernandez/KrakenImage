@@ -25,6 +25,11 @@ final class HostedView {
 		window.layoutIfNeeded()
 	}
 
+	/// Applies the changes of the state now instead of at the end of the run loop.
+	func layOut() {
+		window.layoutIfNeeded()
+	}
+
 	/// Buttons get clicks only in an ordered window, so this orders a transparent one outside the screen.
 	func click(at point: CGPoint) throws {
 		window.alphaValue = 0

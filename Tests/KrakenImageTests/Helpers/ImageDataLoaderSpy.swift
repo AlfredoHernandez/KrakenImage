@@ -51,6 +51,18 @@ final class ImageDataLoaderSpy: ImageDataLoader {
 		return false
 	}
 
+	/// Like `wait(for:)`, for events that can come in any order.
+	func wait(forAll expected: [Event]) async -> Bool {
+		var missing = expected
+		for await event in events {
+			missing.removeAll { $0 == event }
+			if missing.isEmpty {
+				return true
+			}
+		}
+		return false
+	}
+
 	/// Lets a waiting test fail at once instead of waiting for a request that never starts.
 	func finishEvents() {
 		eventsContinuation.finish()

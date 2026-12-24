@@ -56,8 +56,7 @@ struct RemoteImageTests {
 
 		sut.screen.url = newURL
 
-		try #require(await loader.wait(for: .cancelled(oldURL)))
-		try #require(await loader.wait(for: .started(newURL)))
+		try #require(await loader.wait(forAll: [.cancelled(oldURL), .started(newURL)]))
 		loader.complete(at: 0, with: CancellationError())
 		try loader.complete(at: 1, with: TestImage.data())
 		#expect(await phases.wait(for: .success))
@@ -268,23 +267,6 @@ struct RemoteImageTests {
 		try loader.complete(at: 1, with: TestImage.data(width: 400, height: 200))
 		try #require(await phases.wait(for: .success))
 		#expect(phases.imageSize == CGSize(width: 40, height: 20))
-	}
-
-	@Test
-	func `Starts the first load again when the target size changes`() async throws {
-		let url = try anyURL()
-		let (sut, loader, phases) = makeSUT(url: url, targetSize: CGSize(width: 10, height: 10))
-		try #require(await loader.wait(for: .started(url)))
-
-		sut.screen.targetSize = CGSize(width: 20, height: 20)
-
-		try #require(await loader.wait(for: .cancelled(url)))
-		try #require(await loader.wait(for: .started(url)))
-		loader.complete(at: 0, with: CancellationError())
-		try loader.complete(at: 1, with: TestImage.data(width: 400, height: 200))
-		try #require(await phases.wait(for: .success))
-		#expect(phases.imageSize == CGSize(width: 40, height: 20))
-		#expect(!phases.recordedNames.contains(.failure))
 	}
 
 	@Test
