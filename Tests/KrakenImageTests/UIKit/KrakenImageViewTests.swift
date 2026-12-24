@@ -74,12 +74,14 @@ final class KrakenImageViewControllerTests: XCTestCase {
 
 	func test_load_setsUIImageOnValidImageData() throws {
 		let (sut, loader) = makeSUT()
-		let expectedImageData = try XCTUnwrap(UIImage.make(withColor: .red).pngData())
+		let imageData = try XCTUnwrap(UIImage.make(withColor: .red).pngData())
+		// Re-encoding a decoded PNG can change its bytes, so both sides go through decode and encode.
+		let expectedImageData = try XCTUnwrap(UIImage(data: imageData)?.pngData())
 
 		sut.load()
 
-		loader.complete(with: expectedImageData)
-		XCTAssertEqual(sut.imageView.image?.pngData(), expectedImageData)
+		loader.complete(with: imageData)
+		XCTAssertEqual(try XCTUnwrap(sut.imageView.image?.pngData()), expectedImageData)
 	}
 
 	func test_load_doesNotSetUIImageOnInvalidImageData() {

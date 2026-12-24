@@ -13,7 +13,8 @@ func anyURL() -> URL {
 }
 
 func invalidURL() -> URL? {
-	URL(string: "invalid url")
+	// Newer SDKs percent-encode strings like "invalid url"; an empty string is still rejected.
+	URL(string: "")
 }
 
 func anyData() -> Data {
