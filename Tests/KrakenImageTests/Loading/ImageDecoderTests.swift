@@ -96,7 +96,16 @@ struct ImageDecoderTests {
 		#expect(image.height == 800)
 	}
 
-	/// ImageIO makes one side of these images a pixel too short.
+	@Test(arguments: [nil, PixelSize(width: 900, height: 100)])
+	func `Delivers every pixel of an image with a side longer than 10,000 pixels`(target: PixelSize?) async throws {
+		let data = try TestImage.data(width: 800, height: 15000, type: .jpeg)
+
+		let image = try await ImageDecoder.decode(data, covering: target)
+
+		#expect(image.width == 800)
+		#expect(image.height == 15000)
+	}
+
 	@Test(arguments: [
 		(source: PixelSize(width: 753, height: 639), target: PixelSize(width: 377, height: 59), type: UTType.jpeg),
 		(source: PixelSize(width: 87, height: 631), target: PixelSize(width: 19, height: 19), type: .jpeg),

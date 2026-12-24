@@ -15,7 +15,7 @@ enum ImageDecoder {
 		try Task.checkCancellation()
 		guard
 			let source = CGImageSourceCreateWithData(data as CFData, nil),
-			let image = downsampledImage(from: source, covering: target) ?? image(from: source)
+			let image = downsampledImage(from: source, covering: target) ?? fullSizeImage(from: source)
 		else {
 			throw ImageLoadingError.invalidImageData
 		}
@@ -37,6 +37,11 @@ enum ImageDecoder {
 			}
 		}
 		return nil
+	}
+
+	private static func fullSizeImage(from source: CGImageSource) -> CGImage? {
+		// Without a maximum size, ImageIO limits the longest side to 10,000 pixels in most formats.
+		image(from: source, longestSide: uprightSize(of: source).map { max($0.width, $0.height) })
 	}
 
 	private static func uprightSize(of source: CGImageSource) -> PixelSize? {
@@ -63,8 +68,8 @@ enum ImageDecoder {
 		return Int(max(coveringWidth, coveringHeight).rounded(.up))
 	}
 
-	private static func image(from source: CGImageSource, longestSide: Int? = nil) -> CGImage? {
-		// ImageIO applies the orientation only to thumbnails. One with no maximum size keeps every pixel.
+	private static func image(from source: CGImageSource, longestSide: Int?) -> CGImage? {
+		// ImageIO applies the orientation only to thumbnails.
 		var options: [CFString: Any] = [
 			kCGImageSourceCreateThumbnailFromImageAlways: true,
 			kCGImageSourceCreateThumbnailWithTransform: true,

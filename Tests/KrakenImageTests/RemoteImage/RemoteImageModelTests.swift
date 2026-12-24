@@ -317,6 +317,23 @@ struct RemoteImageModelTests {
 	}
 
 	@Test
+	func `A bigger target size does not replace a very long image with a narrower one`() async throws {
+		let url = try anyURL()
+		let data = try imageData(width: 800, height: 15000)
+		let (sut, loader) = makeSUT()
+		let firstLoad = try await startLoad(of: url, targetSize: .init(width: 700, height: 100), on: sut, with: loader)
+		loader.complete(with: data)
+		await firstLoad.value
+		try #require(shownState(of: sut, for: url) == .loaded(width: 700))
+
+		let load = try await startLoad(of: url, targetSize: .init(width: 900, height: 100), on: sut, with: loader)
+		loader.complete(at: 1, with: data)
+		await load.value
+
+		#expect(shownState(of: sut, for: url) == .loaded(width: 800))
+	}
+
+	@Test
 	func `Keeps the image without a new load when it covers the new target size`() async throws {
 		let url = try anyURL()
 		let (sut, loader) = makeSUT()
