@@ -2,22 +2,6 @@
 
 KrakenImage 🐙 is a library for downloading images from the web.
 
-## Usage
+## Status
 
-### Load image from url
-
-```swift
-KrakenImageBuilder()
-  .url(url)
-  .set(to: cell?.photoImageView)
-  .load()
-```
-
-### Cancel image loading
-
-```swift
-KrakenImageBuilder()
-  .url(url)
-  .set(to: cell?.photoImageView)
-  .cancel()
-```
+The UIKit version was removed. A SwiftUI version, built on Swift Concurrency, is in progress: there is no view to show an image yet, and the API can still change.
