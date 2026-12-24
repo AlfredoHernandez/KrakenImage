@@ -10,7 +10,7 @@ struct PixelSizeTests {
 	@Test(arguments: [
 		(CGSize(width: 100, height: 50), 1, PixelSize(width: 100, height: 50)),
 		(CGSize(width: 100, height: 50), 3, PixelSize(width: 300, height: 150)),
-		(CGSize(width: 33.4, height: 0.1), 2, PixelSize(width: 67, height: 1)),
+		(CGSize(width: 33.1, height: 0.1), 2, PixelSize(width: 67, height: 1)),
 	] as [(CGSize, CGFloat, PixelSize)])
 	func `Multiplies the points by the scale and rounds up`(points: CGSize, scale: CGFloat, expected: PixelSize) {
 		#expect(PixelSize(points: points, scale: scale) == expected)
