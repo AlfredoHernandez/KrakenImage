@@ -1,12 +1,12 @@
 # KrakenImage
 
-Swift package that downloads an image from a URL and shows it in a UIKit view, with a loading indicator and an error icon. iOS 13 and later.
+Swift package that downloads an image from a URL and shows it in a UIKit view, with a loading indicator and, when the load fails, a retry icon that has no tap action yet. iOS 13 and later.
 
 ## Git
 
 - Branch names use the `feature/`, `fix/`, `chore/` or `docs/` prefix.
 - Commit subjects have no ticket prefix.
-- The package has no version tags yet. Tagging is a release: ask first.
+- The package has no version tags yet. Tagging is a release: ask first. Apps cannot use a version tag while `KrakenNetwork` is a branch dependency: SwiftPM rejects it.
 
 ## Map
 
@@ -26,6 +26,7 @@ Run the commands from the repo root.
   - `swift build` does not work: the package needs UIKit.
 - Fast tests: `xcodebuild test -scheme KrakenImage -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.0'`
   - It runs all the tests, also the snapshot tests.
+  - Three tests in `UIKit/KrakenImageViewTests.swift` already fail on iOS 27.0: `test_load_doesNotRequestLoadImageFromRemoteOnInvalidURL`, `test_load_setsUIImageOnValidImageData` and `test_state_displaysRetryComponent_onFailedLoadedImage`. Any other failure is new. Delete this line when they pass.
 - Slow tests: none
 - Skip tests for: `README.md`, `AGENTS.md`, `LICENSE`, `.github/**`
 - Format: `base="$(git merge-base main HEAD)" && { git diff --name-only -z --diff-filter=d "$base" -- '*.swift'; git ls-files -z --others --exclude-standard -- '*.swift'; } | xargs -0 ../../scripts/swift-format.sh`
