@@ -41,6 +41,27 @@ RemoteImage(url: url, targetSize: CGSize(width: 80, height: 80), contentMode: .f
 
 The image keeps only the pixels that it needs to cover that size on the display, with its aspect ratio. It never gets larger than the original.
 
+## Cache
+
+An image that already loaded shows at once, without the spinner. Views that ask for the same URL at the same time share one download.
+
+- **In memory:** the decoded images, up to a sixteenth of the memory of the device and never more than 256 MB. They do not follow the HTTP expiry, so give an image that changes a new URL.
+- **On disk:** the downloaded data, up to 200 MB, for as long as the HTTP cache headers say.
+
+To clear both, for example when the user signs out:
+
+```swift
+ImageCache.shared.removeAll()
+```
+
+To load images without the cache, in one view or in the whole app from its root view:
+
+```swift
+ProfileView().imageCacheDisabled()
+```
+
+You can also load the data your way: write an `ImageDataLoader` and set it with `.imageDataLoader(_:)`. It gets the cache in memory and the shared downloads too. Images are shared only between loaders that are equal. The cache on disk belongs to the default loader, `URLSessionImageDataLoader()`.
+
 ## Status
 
-Version 1.0 is in progress, and the API can still change. There is no image cache yet, so each view decodes its image again, at its full size unless you set a target size. Downloads use the HTTP cache of `URLSession.shared`, unless you set another loader.
+Version 1.0 is in progress, and the API can still change. Without a target size, images decode at their full size.
