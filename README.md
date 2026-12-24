@@ -20,7 +20,7 @@ struct AvatarView: View {
 `RemoteImage` shows a spinner while the image loads and a button to try again if it fails. To use your own views, switch over the phase:
 
 ```swift
-RemoteImage(url: url) { phase in
+RemoteImage(url: url, label: Text("Profile photo")) { phase in
 	switch phase {
 	case .empty: Color.clear
 	case .loading: ProgressView()
@@ -29,6 +29,8 @@ RemoteImage(url: url) { phase in
 	}
 }
 ```
+
+VoiceOver reads the `label`. Without one, the image is decorative and VoiceOver skips it.
 
 ## Status
 

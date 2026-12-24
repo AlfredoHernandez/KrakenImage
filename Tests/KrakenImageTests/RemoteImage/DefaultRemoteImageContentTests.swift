@@ -35,7 +35,7 @@ struct DefaultRemoteImageContentTests {
 	}
 
 	private func makeSUT(phase: RemoteImagePhase, contentMode: ContentMode = .fit) -> DefaultRemoteImageContent {
-		DefaultRemoteImageContent(phase: phase, contentMode: contentMode, label: nil)
+		DefaultRemoteImageContent(phase: phase, contentMode: contentMode)
 	}
 
 	private func wideImage() throws -> Image {

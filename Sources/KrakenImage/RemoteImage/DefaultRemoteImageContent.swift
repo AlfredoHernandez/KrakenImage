@@ -8,7 +8,6 @@ import SwiftUI
 public struct DefaultRemoteImageContent: View {
 	let phase: RemoteImagePhase
 	let contentMode: ContentMode
-	let label: Text?
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 
 	public var body: some View {
@@ -84,9 +83,5 @@ public struct DefaultRemoteImageContent: View {
 			}
 		}
 		.accessibilityIgnoresInvertColors()
-		.accessibilityElement()
-		.accessibilityLabel(label ?? Text(verbatim: ""))
-		.accessibilityAddTraits(.isImage)
-		.accessibilityHidden(label == nil)
 	}
 }

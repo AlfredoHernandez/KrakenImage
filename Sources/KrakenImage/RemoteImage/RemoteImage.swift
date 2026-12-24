@@ -12,12 +12,15 @@ public struct RemoteImage<Content: View>: View {
 	}
 
 	private let url: URL?
+	private let label: Text?
 	private let content: (RemoteImagePhase) -> Content
 	@State private var model = RemoteImageModel()
 	@Environment(\.imageDataLoader) private var loader
 
-	public init(url: URL?, @ViewBuilder content: @escaping (RemoteImagePhase) -> Content) {
+	/// - Parameter label: What the image shows, for accessibility. The image is decorative without it.
+	public init(url: URL?, label: Text? = nil, @ViewBuilder content: @escaping (RemoteImagePhase) -> Content) {
 		self.url = url
+		self.label = label
 		self.content = content
 	}
 
@@ -35,9 +38,14 @@ public struct RemoteImage<Content: View>: View {
 		switch model.state(for: url) {
 		case .empty: .empty
 		case .loading: .loading
-		case let .loaded(image): .success(Image(decorative: image, scale: 1))
+		case let .loaded(image): .success(labeled(image))
 		case let .failed(error): .failure(error, retry: model.retry)
 		}
+	}
+
+	private func labeled(_ image: CGImage) -> Image {
+		guard let label else { return Image(decorative: image, scale: 1) }
+		return Image(image, scale: 1, label: label)
 	}
 }
 
@@ -46,8 +54,8 @@ public extension RemoteImage where Content == DefaultRemoteImageContent {
 	///   - contentMode: `.fit` shows the whole image. `.fill` covers the space of the view and cuts what does not fit.
 	///   - label: What the image shows, for accessibility. The image is decorative without it.
 	init(url: URL?, contentMode: ContentMode = .fit, label: Text? = nil) {
-		self.init(url: url) { phase in
-			DefaultRemoteImageContent(phase: phase, contentMode: contentMode, label: label)
+		self.init(url: url, label: label) { phase in
+			DefaultRemoteImageContent(phase: phase, contentMode: contentMode)
 		}
 	}
 }
