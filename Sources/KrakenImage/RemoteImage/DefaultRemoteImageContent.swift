@@ -46,7 +46,11 @@ public struct DefaultRemoteImageContent: View {
 		}
 		.buttonStyle(.plain)
 		.accessibilityLabel(failureDescription)
-		.accessibilityInputLabels([Text("Try again", bundle: .module)])
+		.accessibilityInputLabels([retryTitle])
+	}
+
+	private var retryTitle: Text {
+		Text("Try again", bundle: .module)
 	}
 
 	private var failureDescription: Text {
@@ -56,7 +60,7 @@ public struct DefaultRemoteImageContent: View {
 
 	private var retryLabel: some View {
 		ViewThatFits {
-			Label { Text("Try again", bundle: .module) } icon: { retryIcon }
+			Label { retryTitle } icon: { retryIcon }
 				.padding(8)
 			retryIcon
 			retryIcon.resizable().scaledToFit()
