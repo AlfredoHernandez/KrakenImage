@@ -7,8 +7,8 @@ import Foundation
 /// Keeps the images that `RemoteImage` loads, so they show at once the next time: decoded in memory and, with the
 /// default loader, also as downloaded on disk.
 ///
-/// An image in memory does not follow the HTTP expiry: it shows until the system needs the memory, the app quits or
-/// you call `removeAll()`. Images on disk follow it.
+/// An image in memory does not follow the HTTP expiry: it stays until the limit or the system asks for its memory, the
+/// app quits or you call `removeAll()`. Images on disk follow it.
 @MainActor
 public final class ImageCache {
 	public static let shared = ImageCache(diskCache: .images) { SystemImageMemoryCache(limit: memoryLimit) }
