@@ -2,6 +2,7 @@
 
 # Format options
 
+--indent tab
 --allman false
 --maxwidth 160 
 --wraparguments before-first 
@@ -11,4 +12,5 @@
 
 # Rules
 --disable enumNamespaces
+--enable acronyms,blankLineAfterSwitchCase,isEmpty
 --importgrouping testable-first
