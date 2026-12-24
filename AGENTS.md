@@ -10,7 +10,7 @@ Open source Swift package that loads and shows web images in SwiftUI, with the `
 
 ## Map
 
-- `Sources/KrakenImage/Loading/`: the `ImageDataLoader` protocol, its `URLSession` implementation, `ImageDecoder`, which turns data into an image with ImageIO, and the errors that they throw. `ImageRequest` is the URL and the target size in pixels, so two views with the same request show the same image.
+- `Sources/KrakenImage/Loading/`: the `ImageDataLoader` protocol, its `URLSession` implementation, `ImageDecoder`, which turns data into an image with ImageIO, and the errors that they throw. `ImageRequest` is what a view asks for: a URL and a target size in pixels.
 - `Sources/KrakenImage/RemoteImage/`: the `RemoteImage` view, its public phases, its default content and the modifier that sets the loader. `RemoteImageModel` has the state of a load and does not import SwiftUI, so tests need no view.
 - `Sources/KrakenImage/Resources/`: the texts in English and Spanish. Use `Localizable.strings`, because `swift build` does not compile string catalogs. Each new text needs both languages.
 - `Sources/KrakenImage/Previews/`: previews, with a fake loader and an image drawn in code. Each file is inside `#if DEBUG`, so it does not ship in release builds.
