@@ -55,7 +55,7 @@ public extension RemoteImage where Content == DefaultRemoteImageContent {
 	///   - label: What the image shows, for accessibility. The image is decorative without it.
 	init(url: URL?, contentMode: ContentMode = .fit, label: Text? = nil) {
 		self.init(url: url, label: label) { phase in
-			DefaultRemoteImageContent(phase: phase, contentMode: contentMode)
+			DefaultRemoteImageContent(phase: phase, contentMode: contentMode, label: label)
 		}
 	}
 }

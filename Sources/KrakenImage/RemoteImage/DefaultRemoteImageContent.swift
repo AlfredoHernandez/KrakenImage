@@ -4,10 +4,10 @@
 
 import SwiftUI
 
-/// What `RemoteImage` shows when it has no custom content.
 public struct DefaultRemoteImageContent: View {
 	let phase: RemoteImagePhase
 	let contentMode: ContentMode
+	let label: Text?
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 
 	public var body: some View {
@@ -45,8 +45,13 @@ public struct DefaultRemoteImageContent: View {
 			placeholder(retryLabel).contentShape(.rect)
 		}
 		.buttonStyle(.plain)
-		.accessibilityLabel(Text("Image not loaded, try again", bundle: .module))
+		.accessibilityLabel(failureDescription)
 		.accessibilityInputLabels([Text("Try again", bundle: .module)])
+	}
+
+	private var failureDescription: Text {
+		guard let label else { return Text("Image not loaded, try again", bundle: .module) }
+		return Text("\(label): image not loaded, try again", bundle: .module)
 	}
 
 	private var retryLabel: some View {

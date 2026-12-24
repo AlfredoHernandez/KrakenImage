@@ -153,6 +153,22 @@ struct RemoteImageTests {
 		#expect(await sut.waitForAccessibilityElement(labeled: "Cat"))
 	}
 
+	@Test
+	func `The failure of the default content has the label`() async throws {
+		let url = try anyURL()
+		let loader = ImageDataLoaderSpy()
+		let sut = HostedView {
+			RemoteImage(url: url, label: Text(verbatim: "Cat"))
+				.imageDataLoader(loader)
+				.environment(\.locale, Locale(identifier: "en"))
+		}
+		try #require(await loader.wait(for: .started(url)))
+
+		loader.complete(with: ImageLoadingError.emptyData)
+
+		#expect(await sut.waitForAccessibilityElement(labeled: "Cat: image not loaded, try again"))
+	}
+
 	private func makeSUT(url: URL?) -> (sut: HostedScreen, loader: ImageDataLoaderSpy, phases: PhaseRecorder) {
 		let loader = ImageDataLoaderSpy()
 		let phases = PhaseRecorder()

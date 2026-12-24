@@ -51,6 +51,17 @@ struct DefaultRemoteImageContentTests {
 		#expect(sut.accessibilityElements == [.init(role: .button, label: label, inputLabels: [inputLabel])])
 	}
 
+	@Test(arguments: [
+		("en", "Cat: image not loaded, try again", "Try again"),
+		("es", "Cat: la imagen no se cargó, reintentar", "Reintentar"),
+	])
+	func `The retry button says which image did not load`(language: String, label: String, inputLabel: String) {
+		let content = makeSUT(phase: .failure(ImageLoadingError.emptyData, retry: {}), label: Text(verbatim: "Cat"))
+		let sut = host(content, in: language)
+
+		#expect(sut.accessibilityElements == [.init(role: .button, label: label, inputLabels: [inputLabel])])
+	}
+
 	@Test
 	func `Accessibility skips the view without a URL`() {
 		let sut = host(makeSUT(phase: .empty), in: "en")
@@ -62,8 +73,8 @@ struct DefaultRemoteImageContentTests {
 		HostedView { content.environment(\.locale, Locale(identifier: language)) }
 	}
 
-	private func makeSUT(phase: RemoteImagePhase, contentMode: ContentMode = .fit) -> DefaultRemoteImageContent {
-		DefaultRemoteImageContent(phase: phase, contentMode: contentMode)
+	private func makeSUT(phase: RemoteImagePhase, contentMode: ContentMode = .fit, label: Text? = nil) -> DefaultRemoteImageContent {
+		DefaultRemoteImageContent(phase: phase, contentMode: contentMode, label: label)
 	}
 
 	private func wideImage() throws -> Image {
