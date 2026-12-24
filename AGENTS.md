@@ -1,6 +1,6 @@
 # KrakenImage
 
-Open source Swift package that will load web images in SwiftUI. For now it only downloads the image's data: the view, decoding and caching are not built yet. Swift 6 language mode, no dependencies. iOS 17, macOS 14, tvOS 17, watchOS 10 and visionOS 1, and later.
+Open source Swift package that loads and shows web images in SwiftUI, with the `RemoteImage` view. It has no cache yet, and it decodes each image at its full size. It never imports UIKit or AppKit. Swift 6 language mode, no dependencies. iOS 17, macOS 14, tvOS 17, watchOS 10 and visionOS 1, and later.
 
 ## Git
 
@@ -10,9 +10,16 @@ Open source Swift package that will load web images in SwiftUI. For now it only 
 
 ## Map
 
-- `Sources/KrakenImage/Loading/`: the `ImageDataLoader` protocol, its `URLSession` implementation and the errors that it throws.
+- `Sources/KrakenImage/Loading/`: the `ImageDataLoader` protocol, its `URLSession` implementation, `ImageDecoder`, which turns data into an image with ImageIO, and the errors that they throw.
+- `Sources/KrakenImage/RemoteImage/`: the `RemoteImage` view, its public phases, its default content and the modifier that sets the loader. `RemoteImageModel` has the state of a load and does not import SwiftUI, so tests need no view.
+- `Sources/KrakenImage/Resources/`: the texts in English and Spanish. Use `Localizable.strings`, because `swift build` does not compile string catalogs. Each new text needs both languages.
+- `Sources/KrakenImage/Previews/`: previews, with a fake loader and an image drawn in code. Each file is inside `#if DEBUG`, so it does not ship in release builds.
+- No public type is called `KrakenImage`: it would hide the module's name, and an app with its own `RemoteImage` needs to write `KrakenImage.RemoteImage`.
 - `Tests/KrakenImageTests/`: Swift Testing tests, in the same folders as the sources.
-- `Tests/KrakenImageTests/Helpers/`: `URLProtocolStub`, which answers the requests of a test session, so no test uses the network. Each test gets its own URL, because tests run in parallel.
+- `Tests/KrakenImageTests/Helpers/`:
+  - `URLProtocolStub` answers the requests of a test session, so no test uses the network. Each test gets its own URL, because tests run in parallel.
+  - `ImageDataLoaderSpy` keeps each request waiting until the test completes it.
+  - `HostedView` puts a SwiftUI view in a window that never shows, so its tasks and buttons work. The tests that use it run only on macOS.
 
 ## Project commands
 
