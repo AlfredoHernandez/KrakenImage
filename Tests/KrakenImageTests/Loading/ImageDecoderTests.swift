@@ -96,6 +96,19 @@ struct ImageDecoderTests {
 		#expect(image.height == 800)
 	}
 
+	@Test(arguments: [CGImagePropertyOrientation.up, .right], [73, 144])
+	func `Covers the target with a small image when the pixels are not square`(orientation: CGImagePropertyOrientation, dpiHeight: Int) async throws {
+		for type in [UTType.png, .jpeg, .heic] {
+			let dpi = CGSize(width: 72, height: dpiHeight)
+			let data = try TestImage.data(width: 1200, height: 800, orientation: orientation, dpi: dpi, type: type)
+
+			let image = try await ImageDecoder.decode(data, covering: PixelSize(width: 100, height: 100))
+
+			#expect(min(image.width, image.height) >= 100)
+			#expect(max(image.width, image.height) <= 310)
+		}
+	}
+
 	@Test(arguments: [nil, PixelSize(width: 900, height: 100)])
 	func `Delivers every pixel of an image with a side longer than 10,000 pixels`(target: PixelSize?) async throws {
 		let data = try TestImage.data(width: 800, height: 15000, type: .jpeg)

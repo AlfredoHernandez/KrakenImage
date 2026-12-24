@@ -31,6 +31,7 @@ enum TestImage {
 		width: Int = 40,
 		height: Int = 20,
 		orientation: CGImagePropertyOrientation = .up,
+		dpi: CGSize = CGSize(width: 72, height: 72),
 		type: UTType = .tiff,
 	) throws -> Data {
 		let context = try makeContext(width: width, height: height)
@@ -45,7 +46,12 @@ enum TestImage {
 			try context.setFillColor(#require(CGColor(colorSpace: colorSpace(), components: quadrant.components)))
 			context.fill(CGRect(origin: origin, size: size))
 		}
-		return try encode(#require(context.makeImage()), orientation: orientation, type: type)
+		let properties: [CFString: Any] = [
+			kCGImagePropertyOrientation: orientation.rawValue,
+			kCGImagePropertyDPIWidth: dpi.width,
+			kCGImagePropertyDPIHeight: dpi.height,
+		]
+		return try encode(#require(context.makeImage()), properties: properties, type: type)
 	}
 
 	/// The colors at the top left, top right, bottom left and bottom right, in that order.
@@ -80,11 +86,10 @@ enum TestImage {
 		try #require(CGColorSpace(name: CGColorSpace.sRGB))
 	}
 
-	private static func encode(_ image: CGImage, orientation: CGImagePropertyOrientation, type: UTType) throws -> Data {
+	private static func encode(_ image: CGImage, properties: [CFString: Any], type: UTType) throws -> Data {
 		let data = NSMutableData()
 		let destination = try #require(CGImageDestinationCreateWithData(data, type.identifier as CFString, 1, nil))
-		let properties = [kCGImagePropertyOrientation: orientation.rawValue] as CFDictionary
-		CGImageDestinationAddImage(destination, image, properties)
+		CGImageDestinationAddImage(destination, image, properties as CFDictionary)
 		try #require(CGImageDestinationFinalize(destination))
 		return data as Data
 	}
