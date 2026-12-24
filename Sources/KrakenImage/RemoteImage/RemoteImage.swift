@@ -8,9 +8,13 @@ import SwiftUI
 ///
 /// Give it a frame or an aspect ratio, because its size can change when the image arrives.
 ///
-/// A target size, in points, saves memory with large images: the image keeps only the pixels that cover that size on
-/// the display. If it needs more pixels later, it loads again and shows the old image until the new one arrives. A
-/// target size with a side that is not positive and finite is ignored.
+/// A target size, in points, saves memory: the image keeps only the pixels that cover that size on the display. Set it
+/// for images that you do not control, because a huge one can use gigabytes at full size.
+///
+/// - A side that is not positive and finite means full size, so `.zero` before layout loads the full image.
+/// - A new target size during the first load starts it again, so do not change it at each step of a resize.
+/// - If the image needs more pixels later, it loads again. The old image stays until the new one arrives, and also if
+///   that load fails: the content gets no `.failure`.
 public struct RemoteImage<Content: View>: View {
 	private struct LoadID: Equatable {
 		let request: ImageRequest?

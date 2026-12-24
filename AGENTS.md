@@ -1,6 +1,6 @@
 # KrakenImage
 
-Open source Swift package that loads and shows web images in SwiftUI, with the `RemoteImage` view. It has no image cache yet, so each view decodes its image again, at its full size or, if the view has a `targetSize`, at the smallest size that covers it. The default loader uses `URLSession.shared`, with its HTTP cache. It never imports UIKit or AppKit. Swift 6 language mode, no dependencies. iOS 17, macOS 14, tvOS 17, watchOS 10 and visionOS 1, and later.
+Open source Swift package that loads and shows web images in SwiftUI, with the `RemoteImage` view. It has no image cache yet, so each view decodes its image again, at its full size or, if the view has a `targetSize`, at a smaller size that covers it. The default loader uses `URLSession.shared`, with its HTTP cache. It never imports UIKit or AppKit. Swift 6 language mode, no dependencies. iOS 17, macOS 14, tvOS 17, watchOS 10 and visionOS 1, and later.
 
 ## Git
 
