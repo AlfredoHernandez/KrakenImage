@@ -6,9 +6,21 @@ import Foundation
 
 public struct URLSessionImageDataLoader: ImageDataLoader {
 	private let session: URLSession
+	private let uncachedSession: URLSession
 
-	public init(session: URLSession = .shared) {
+	/// Keeps the downloaded data on disk for as long as its HTTP cache headers say.
+	public init() {
+		self.init(session: .images, uncachedSession: .uncachedImages)
+	}
+
+	/// The session decides what it stores. `ImageCache` does not clear it.
+	public init(session: URLSession) {
+		self.init(session: session, uncachedSession: session)
+	}
+
+	init(session: URLSession, uncachedSession: URLSession) {
 		self.session = session
+		self.uncachedSession = uncachedSession
 	}
 
 	/// Throws `ImageLoadingError`, or `CancellationError` when the calling task is cancelled.
@@ -24,8 +36,13 @@ public struct URLSessionImageDataLoader: ImageDataLoader {
 	}
 
 	private func fetch(_ url: URL) async throws -> (Data, URLResponse) {
+		var request = URLRequest(url: url)
+		if HTTPCaching.current != .standard {
+			request.cachePolicy = .reloadIgnoringLocalCacheData
+		}
+		let session = HTTPCaching.current == .off ? uncachedSession : session
 		do {
-			return try await session.data(from: url)
+			return try await session.data(for: request)
 		} catch {
 			// URLSession reports a cancelled task as a URLError.
 			try Task.checkCancellation()
