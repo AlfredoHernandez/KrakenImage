@@ -107,6 +107,18 @@ struct ImagePrefetcherTests {
 	}
 
 	@Test
+	func `Stops a load that is twice in a list and in two lists`() async throws {
+		let pipeline = makePipeline()
+		prefetch("a", "a", with: pipeline)
+		prefetch("a", with: pipeline)
+		try #require(await requestedNames() == ["a"])
+
+		sut.stop()
+
+		#expect(await loader.wait(for: .cancelled(url("a"))))
+	}
+
+	@Test
 	func `Tries a failed image again after a stop`() async throws {
 		let pipeline = makePipeline()
 		prefetch("a", "b", "c", with: pipeline)

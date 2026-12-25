@@ -22,7 +22,6 @@ final class ImagePrefetcher {
 	}
 
 	func stop() {
-		waiting = []
 		forgetLoads(except: [])
 	}
 
