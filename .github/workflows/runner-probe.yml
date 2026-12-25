@@ -1,0 +1,26 @@
+name: Runner probe
+
+on:
+  push:
+    branches: [chore/KIMG-8-runner-probe]
+
+permissions:
+  contents: read
+
+# Only standard runners, which are free for a public repo.
+jobs:
+  probe:
+    name: ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, macos-latest, macos-15, macos-15-intel, macos-26, macos-26-intel, xcode-27]
+    steps:
+      - run: uname -a
+      - if: runner.os == 'macOS'
+        run: |
+          ls -d /Applications/Xcode*
+          xcodebuild -version
+          swift --version
