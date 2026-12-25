@@ -62,6 +62,37 @@ ProfileView().imageCacheDisabled()
 
 You can also load the data your way: write an `ImageDataLoader` and set it with `.imageDataLoader(_:)`. It gets the cache in memory and the shared downloads too. Images are shared only between loaders that are equal, and a different loader restarts the loads that have not finished. The cache on disk belongs to the default loader, `URLSessionImageDataLoader()`.
 
+## Prefetch
+
+To have the images ready before the user scrolls to them, give the grid or the list the URLs that come next, with the same target size as its images:
+
+```swift
+struct PhotoGrid: View {
+	let photos: [Photo]
+	@State private var shownIDs = Set<Photo.ID>()
+	private let imageSize = CGSize(width: 120, height: 120)
+
+	var body: some View {
+		LazyVGrid(columns: [GridItem(.adaptive(minimum: 120))]) {
+			ForEach(photos) { photo in
+				RemoteImage(url: photo.url, targetSize: imageSize, contentMode: .fill)
+					.frame(width: imageSize.width, height: imageSize.height)
+					.onAppear { shownIDs.insert(photo.id) }
+					.onDisappear { shownIDs.remove(photo.id) }
+			}
+		}
+		.prefetchImages(nextURLs, targetSize: imageSize)
+	}
+
+	private var nextURLs: [URL] {
+		guard let last = photos.lastIndex(where: { shownIDs.contains($0.id) }) else { return [] }
+		return photos[(last + 1)...].prefix(12).map(\.url)
+	}
+}
+```
+
+It loads the first URLs first, only a few at a time, so that the images on screen do not wait. When the URLs change, it stops the loads of the ones that are no longer there, and when the view disappears, all of them. An image that already shows its spinner keeps its load. Without the cache it does nothing.
+
 ## Example
 
 To see it work, open `Example/KrakenImageExample.xcodeproj` in Xcode and run it on an iPhone or iPad simulator. The [example's README](Example/README.md) says what each screen shows.

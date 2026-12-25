@@ -29,10 +29,7 @@ public struct RemoteImage<Content: View>: View {
 	private let label: Text?
 	private let content: (RemoteImagePhase) -> Content
 	@State private var model = RemoteImageModel()
-	@Environment(\.imageDataLoader) private var loader
-	@Environment(\.imageCache) private var cache
-	@Environment(\.isImageCacheDisabled) private var isCacheDisabled
-	@Environment(\.displayScale) private var displayScale
+	private var environment = ImageLoadingEnvironment()
 
 	/// - Parameters:
 	///   - targetSize: With it, the image that the content gets has the scale of the display. Without it, one point for
@@ -56,15 +53,11 @@ public struct RemoteImage<Content: View>: View {
 	}
 
 	private var pipeline: ImagePipeline {
-		ImagePipeline(loader: loader, cache: isCacheDisabled ? nil : cache ?? .shared)
+		environment.pipeline
 	}
 
 	private var request: ImageRequest? {
-		url.map { ImageRequest(url: $0, targetSize: targetPixelSize) }
-	}
-
-	private var targetPixelSize: PixelSize? {
-		targetSize.flatMap { PixelSize(points: $0, scale: displayScale) }
+		url.map { environment.request(for: $0, targetSize: targetSize) }
 	}
 
 	private var phase: RemoteImagePhase {
@@ -77,7 +70,7 @@ public struct RemoteImage<Content: View>: View {
 	}
 
 	private func labeled(_ image: CGImage) -> Image {
-		let scale = targetPixelSize == nil ? 1 : displayScale
+		let scale = request?.targetSize == nil ? 1 : environment.displayScale
 		guard let label else { return Image(decorative: image, scale: scale) }
 		return Image(image, scale: scale, label: label)
 	}

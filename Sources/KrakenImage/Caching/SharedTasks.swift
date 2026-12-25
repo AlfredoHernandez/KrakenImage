@@ -23,13 +23,20 @@ final class SharedTasks<Key: Hashable & Sendable, Value: Sendable> {
 	/// Throws `CancellationError` as soon as the calling task is cancelled.
 	func value(for key: Key, operation: @escaping @MainActor () async throws -> Value) async throws -> Value {
 		try Task.checkCancellation()
-		let shared = running[key] ?? start(operation, for: key)
+		let shared = running[key].map(join) ?? start(operation, for: key)
 		let waiterID = UUID()
 		return try await withTaskCancellationHandler {
 			try await withCheckedThrowingContinuation { shared.waiters[waiterID] = $0 }
 		} onCancel: {
 			Task { @MainActor in self.cancelWaiter(waiterID, of: shared) }
 		}
+	}
+
+	/// Raises the priority of the operation to the one of the new caller. Swift does it only for a task that is awaited,
+	/// not for one that resumes a continuation, so what the operation itself shares keeps its priority.
+	private func join(_ shared: SharedTask) -> SharedTask {
+		Task { await shared.task?.value }
+		return shared
 	}
 
 	private func start(_ operation: @escaping @MainActor () async throws -> Value, for key: Key) -> SharedTask {

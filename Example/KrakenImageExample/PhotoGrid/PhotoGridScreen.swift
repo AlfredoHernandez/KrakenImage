@@ -33,21 +33,33 @@ struct PhotoGridScreen: View {
 
 private struct PhotoGrid: View {
 	let photos: [Photo]
+	@State private var shownIDs = Set<Photo.ID>()
 	private let maximumSide = 160.0
 
 	var body: some View {
 		LazyVGrid(columns: [GridItem(.adaptive(minimum: 100, maximum: maximumSide), spacing: 8)], spacing: 8) {
 			ForEach(photos) { photo in
-				RemoteImage(
-					url: photo.url(width: 800, height: 800),
-					targetSize: CGSize(width: maximumSide, height: maximumSide),
-					contentMode: .fill,
-					label: Text(photo.title),
-				)
-				.aspectRatio(1, contentMode: .fit)
-				.clipShape(.rect(cornerRadius: 8))
+				RemoteImage(url: url(of: photo), targetSize: targetSize, contentMode: .fill, label: Text(photo.title))
+					.aspectRatio(1, contentMode: .fit)
+					.clipShape(.rect(cornerRadius: 8))
+					.onAppear { shownIDs.insert(photo.id) }
+					.onDisappear { shownIDs.remove(photo.id) }
 			}
 		}
+		.prefetchImages(nextURLs, targetSize: targetSize)
+	}
+
+	private var targetSize: CGSize {
+		CGSize(width: maximumSide, height: maximumSide)
+	}
+
+	private var nextURLs: [URL] {
+		guard let last = photos.lastIndex(where: { shownIDs.contains($0.id) }) else { return [] }
+		return photos[(last + 1)...].prefix(12).compactMap(url)
+	}
+
+	private func url(of photo: Photo) -> URL? {
+		photo.url(width: 800, height: 800)
 	}
 }
 
