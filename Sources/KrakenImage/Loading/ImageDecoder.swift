@@ -40,7 +40,7 @@ enum ImageDecoder {
 		var side = scale(fullSide, of: size, toCover: target, limit: longestSide)
 		// The image can be too short, because ImageIO rounds down and also changes the shape when the pixels are not
 		// square. Then the next side is always longer, so the loop ends.
-		while side < longestSide, let image = image(from: source, longestSide: side, fullSide: fullSide) {
+		while side < longestSide, let image = image(from: source, longestSide: side, fullSide: fullSide, isLargest: false) {
 			if target.isCovered(by: image) {
 				return image
 			}
@@ -86,7 +86,7 @@ enum ImageDecoder {
 		}
 	}
 
-	private static func image(from source: CGImageSource, longestSide: Int, fullSide: Int?) -> DecodedImage? {
+	private static func image(from source: CGImageSource, longestSide: Int, fullSide: Int?, isLargest: Bool = true) -> DecodedImage? {
 		// ImageIO applies the orientation only to thumbnails. Without a maximum size, it limits the longest side to 10,000
 		// pixels in most formats.
 		let options: [CFString: Any] = [
@@ -96,7 +96,8 @@ enum ImageDecoder {
 			kCGImageSourceThumbnailMaxPixelSize: longestSide,
 		]
 		return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary).map { image in
-			DecodedImage(image, scale: fullSide.map { CGFloat(max(image.width, image.height)) / CGFloat($0) } ?? 1)
+			let scale = fullSide.map { CGFloat(max(image.width, image.height)) / CGFloat($0) } ?? 1
+			return DecodedImage(image, scale: scale, isLargest: isLargest)
 		}
 	}
 }

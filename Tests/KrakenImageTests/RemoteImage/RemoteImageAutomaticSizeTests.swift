@@ -75,6 +75,74 @@ struct RemoteImageAutomaticSizeTests {
 	}
 
 	@Test
+	func `Shows an image that a larger view loaded, with no request`() async throws {
+		let (sut, loader, view) = makeSUT(viewSize: CGSize(width: 180, height: 90))
+		try #require(await loader.wait(for: .started(url)))
+		try loader.complete(with: TestImage.data(width: 800, height: 400))
+		try #require(await sut.view.waitForAccessibilityElement(labeled: "Cat"))
+		sut.screen.isShown = false
+		sut.view.layOut()
+
+		view.size = CGSize(width: 50, height: 25)
+		sut.screen.isShown = true
+
+		#expect(sut.view.accessibilityElements == [.init(role: .image, label: "Cat")])
+		await Task.yield()
+		#expect(loader.requestedURLs == [url])
+	}
+
+	@Test
+	func `Shows an image that a smaller view loaded until the larger one arrives, also when that load fails`() async throws {
+		let (sut, loader, view) = makeSUT(viewSize: CGSize(width: 50, height: 25))
+		try #require(await loader.wait(for: .started(url)))
+		try loader.complete(with: TestImage.data(width: 800, height: 400))
+		try #require(await sut.view.waitForAccessibilityElement(labeled: "Cat"))
+		sut.screen.isShown = false
+		sut.view.layOut()
+
+		view.size = CGSize(width: 180, height: 90)
+		sut.screen.isShown = true
+
+		#expect(sut.view.accessibilityElements == [.init(role: .image, label: "Cat")])
+		try #require(await loader.wait(for: .started(url)))
+		loader.complete(at: 1, with: ImageLoadingError.emptyData)
+		await layOut(sut, times: 20)
+		#expect(sut.view.accessibilityElements == [.init(role: .image, label: "Cat")])
+	}
+
+	@Test
+	func `Does not load again when the retry button changes the size of the view`() async throws {
+		let loader = ImageDataLoaderSpy()
+		let sut = HostedScreen(url: url, loader: loader) { screen in
+			ScrollView(.horizontal) { RemoteImage(url: screen.url) }
+				.environment(\.locale, Locale(identifier: "en"))
+		}
+		try #require(await loader.wait(for: .started(url)))
+
+		loader.complete(with: ImageLoadingError.emptyData)
+		await layOut(sut, times: 100)
+
+		#expect(loader.requestedURLs == [url])
+	}
+
+	@Test
+	func `Keeps the image when the target size goes away`() async throws {
+		let loader = ImageDataLoaderSpy()
+		let sut = HostedScreen(url: url, targetSize: CGSize(width: 100, height: 50), loader: loader) { screen in
+			RemoteImage(url: screen.url, targetSize: screen.targetSize, label: Text(verbatim: "Cat"))
+				.frame(width: 100, height: 50)
+		}
+		try #require(await loader.wait(for: .started(url)))
+		try loader.complete(with: TestImage.data(width: 100, height: 50))
+		try #require(await sut.view.waitForAccessibilityElement(labeled: "Cat"))
+
+		sut.screen.targetSize = nil
+		await layOut(sut, times: 20)
+
+		#expect(sut.view.accessibilityElements == [.init(role: .image, label: "Cat")])
+	}
+
+	@Test
 	func `Takes the size of the whole image in points when nothing limits its view`() async throws {
 		let loader = ImageDataLoaderSpy()
 		let view = ViewSize(size: .zero)
@@ -115,6 +183,13 @@ struct RemoteImageAutomaticSizeTests {
 				.environment(\.locale, Locale(identifier: "en"))
 		}
 		return (sut, loader, view)
+	}
+
+	private func layOut(_ sut: HostedScreen, times: Int) async {
+		for _ in 0 ..< times {
+			sut.view.layOut()
+			await Task.yield()
+		}
 	}
 
 	private func cachedImage(in sut: HostedScreen, covering targetSize: PixelSize?) -> DecodedImage? {

@@ -2,8 +2,6 @@
 //  Copyright © 2026 Jesús Alfredo Hernández Alarcón. All rights reserved.
 //
 
-import CoreGraphics
-
 @MainActor
 struct ImagePipeline {
 	let loader: any ImageDataLoader
@@ -16,6 +14,11 @@ struct ImagePipeline {
 
 	func cachedImage(for request: ImageRequest) -> DecodedImage? {
 		cache?.store.image(for: key(for: request))
+	}
+
+	/// It can have fewer pixels than the request needs.
+	func cachedImageOfAnySize(for request: ImageRequest) -> DecodedImage? {
+		cache?.store.imageOfAnySize(for: key(for: request))
 	}
 
 	/// Throws `CancellationError` when the calling task is cancelled.

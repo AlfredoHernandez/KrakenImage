@@ -2,8 +2,6 @@
 //  Copyright © 2026 Jesús Alfredo Hernández Alarcón. All rights reserved.
 //
 
-import CoreGraphics
-
 @MainActor
 protocol ImageMemoryCache {
 	func image(for key: ImageKey) -> DecodedImage?

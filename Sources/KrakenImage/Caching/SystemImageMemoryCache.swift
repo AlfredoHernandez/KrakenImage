@@ -2,7 +2,6 @@
 //  Copyright © 2026 Jesús Alfredo Hernández Alarcón. All rights reserved.
 //
 
-import CoreGraphics
 import Foundation
 
 final class SystemImageMemoryCache: ImageMemoryCache {

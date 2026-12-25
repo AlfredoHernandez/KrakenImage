@@ -44,7 +44,7 @@ public struct RemoteImage<Content: View>: View {
 	/// - Parameters:
 	///   - url: Nil loads nothing, and the phase is `.empty`.
 	///   - targetSize: With it, the image that the content gets has the scale of the display. Without it, one point for
-	///     each pixel. Make that image resizable, because it can be larger or smaller than the target size.
+	///     each pixel of the whole image. Make it resizable, because it can be larger or smaller than the target size.
 	///   - label: The accessibility label of the image, which is decorative without it.
 	///   - content: Its first phase is already `.success` when `ImageCache` has the image in memory.
 	public init(url: URL?, targetSize: CGSize? = nil, label: Text? = nil, @ViewBuilder content: @escaping (RemoteImagePhase) -> Content) {
@@ -66,11 +66,20 @@ public struct RemoteImage<Content: View>: View {
 		.task(id: LoadID(key: request.map(pipeline.key), attempt: model.attempt)) {
 			await model.load(request, with: pipeline)
 		}
-		.onGeometryChange(for: CGSize.self) { $0.size } action: { size in
+		.onGeometryChange(for: CGSize?.self) { [isMeasuring] in isMeasuring ? $0.size : nil } action: { size in
 			// A view that collapses keeps its last size, and with it its image.
-			guard sizing == .sizeOfView, size.width > 0, size.height > 0 else { return }
+			guard let size, size.width > 0, size.height > 0 else { return }
 			viewSize = size
 		}
+	}
+
+	/// The view of a failure can have another size. That size must not start a new load, which could fail again and
+	/// repeat without end.
+	private var isMeasuring: Bool {
+		if case .failure = phase {
+			return false
+		}
+		return sizing == .sizeOfView
 	}
 
 	private var pipeline: ImagePipeline {

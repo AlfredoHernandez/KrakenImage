@@ -2,7 +2,6 @@
 //  Copyright © 2026 Jesús Alfredo Hernández Alarcón. All rights reserved.
 //
 
-import CoreGraphics
 import Foundation
 import Observation
 
@@ -39,12 +38,17 @@ final class RemoteImageModel {
 	/// also when the new load fails.
 	func load(_ request: ImageRequest?, with pipeline: ImagePipeline) async {
 		latestLoadID += 1
-		let shownImage = shownImage(for: request?.url)
-		if let request, let shownImage, hasEnoughPixels(shownImage, for: request) {
-			return
-		}
-		// Observation notifies on every write, also when the value stays nil.
-		if shownImage == nil, finishedLoad != nil {
+		let shownImage = request.flatMap { bestImage(for: $0, in: pipeline) }
+		if let request, let shownImage {
+			// The cache can drop the image, so the model keeps it.
+			if self.shownImage(for: request.url) !== shownImage {
+				finishedLoad = FinishedLoad(key: pipeline.key(for: request), result: .success(shownImage))
+			}
+			if request.isSatisfied(by: shownImage) {
+				return
+			}
+		} else if finishedLoad != nil {
+			// Observation notifies on every write, also when the value stays nil.
 			finishedLoad = nil
 		}
 		guard let request else { return }
@@ -67,10 +71,10 @@ final class RemoteImageModel {
 
 	private func bestImage(for request: ImageRequest, in pipeline: ImagePipeline) -> DecodedImage? {
 		let shownImage = shownImage(for: request.url)
-		if let shownImage, hasEnoughPixels(shownImage, for: request) {
+		if let shownImage, request.isSatisfied(by: shownImage) {
 			return shownImage
 		}
-		return pipeline.cachedImage(for: request) ?? shownImage
+		return pipeline.cachedImage(for: request) ?? shownImage ?? pipeline.cachedImageOfAnySize(for: request)
 	}
 
 	private func shownImage(for url: URL?) -> DecodedImage? {
@@ -82,10 +86,6 @@ final class RemoteImageModel {
 		guard let finishedLoad, finishedLoad.key.fullSize == key.fullSize else { return nil }
 		guard case let .failure(error) = finishedLoad.result else { return nil }
 		return error
-	}
-
-	private func hasEnoughPixels(_ image: DecodedImage, for request: ImageRequest) -> Bool {
-		finishedLoad?.key.request.isFullSize(image) == true || request.targetSize?.isCovered(by: image) == true
 	}
 
 	private func result(of request: ImageRequest, with pipeline: ImagePipeline) async -> Result<DecodedImage, any Error> {

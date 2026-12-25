@@ -23,7 +23,7 @@ struct AvatarView: View {
 </p>
 
 - Shows a spinner while the image loads and a button to try again if it fails, or your own views.
-- Decodes images outside the main thread and only at the size at which they show, to save memory.
+- Decodes images outside the main thread, and only with the pixels that their view needs, to save memory.
 - Keeps images in memory and on disk. Views that ask for the same image share one download.
 - Loads the next images of a list before the user scrolls to them.
 - Lets you replace the code that loads the data.

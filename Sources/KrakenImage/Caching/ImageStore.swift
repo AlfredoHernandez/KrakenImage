@@ -2,7 +2,6 @@
 //  Copyright © 2026 Jesús Alfredo Hernández Alarcón. All rights reserved.
 //
 
-import CoreGraphics
 import Foundation
 
 @MainActor
@@ -18,7 +17,12 @@ final class ImageStore {
 	}
 
 	func image(for key: ImageKey) -> DecodedImage? {
-		images.image(for: key) ?? images.image(for: key.fullSize)
+		imageOfAnySize(for: key).flatMap { key.request.isSatisfied(by: $0) ? $0 : nil }
+	}
+
+	/// The memory has only the largest image that loaded for each URL, because it also serves the smaller sizes.
+	func imageOfAnySize(for key: ImageKey) -> DecodedImage? {
+		images.image(for: key.fullSize)
 	}
 
 	func loadImage(for key: ImageKey) async throws -> DecodedImage {
@@ -27,9 +31,16 @@ final class ImageStore {
 		}
 		return try await loads.value(for: key) { [self] in
 			let image = try await downloadImage(for: key)
-			images.insert(image, for: key.request.isFullSize(image) ? key.fullSize : key)
+			insert(image, for: key)
 			return image
 		}
+	}
+
+	private func insert(_ image: DecodedImage, for key: ImageKey) {
+		if let storedImage = imageOfAnySize(for: key), storedImage.width > image.width {
+			return
+		}
+		images.insert(image, for: key.fullSize)
 	}
 
 	private func downloadImage(for key: ImageKey) async throws -> DecodedImage {
