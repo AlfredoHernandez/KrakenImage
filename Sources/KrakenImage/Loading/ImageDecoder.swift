@@ -55,18 +55,20 @@ enum ImageDecoder {
 		return Int(min(max(coveringWidth, coveringHeight).rounded(.up), Double(limit)))
 	}
 
-	/// The long side divided by the short one in the decoded image, where ImageIO makes the pixels square.
+	/// The long side divided by the short one in the decoded image. Some versions of ImageIO make the pixels square and
+	/// others do not, so this is the smaller of both ratios, which never lets too many pixels through.
 	private static func sideRatio(of size: PixelSize, properties: [CFString: Any]) -> Double {
-		var ratio = Double(max(size.width, size.height)) / Double(min(size.width, size.height))
-		if
+		let storedRatio = Double(max(size.width, size.height)) / Double(min(size.width, size.height))
+		guard
 			let dpiWidth = properties[kCGImagePropertyDPIWidth] as? Double, dpiWidth > 0,
 			let dpiHeight = properties[kCGImagePropertyDPIHeight] as? Double, dpiHeight > 0,
 			let width = properties[kCGImagePropertyPixelWidth] as? Double,
 			let height = properties[kCGImagePropertyPixelHeight] as? Double
-		{
-			ratio = (width / dpiWidth) / (height / dpiHeight)
+		else {
+			return storedRatio
 		}
-		return max(ratio, 1 / ratio)
+		let squareRatio = (width / dpiWidth) / (height / dpiHeight)
+		return min(storedRatio, max(squareRatio, 1 / squareRatio))
 	}
 
 	/// Nil for a format without a size in pixels, such as PDF.

@@ -167,16 +167,15 @@ struct ImageDecoderTests {
 		#expect(image.height == 200)
 	}
 
-	@Test(arguments: [nil, PixelSize(width: 1000, height: 1000)])
-	func `Counts the pixels that ImageIO adds to an image whose pixels are not square`(target: PixelSize?) async throws {
-		let data = try TestImage.data(width: 100, height: 1000, dpi: CGSize(width: 72, height: 720), type: .png)
-		let unlimited = try await ImageDecoder.decode(data)
-		try #require(unlimited.width == 1000)
+	/// macOS 27 stretches the short side of these images, and macOS 26 does not.
+	@Test(arguments: [100, 1000], [nil, PixelSize(width: 1000, height: 1000)])
+	func `Limits the pixels of an image whose pixels are not square`(width: Int, target: PixelSize?) async throws {
+		let data = try TestImage.data(width: width, height: 1000, dpi: CGSize(width: 72, height: 720), type: .png)
 
 		let image = try await ImageDecoder.decode(data, covering: target, limits: PixelLimits(decoded: 250_000))
 
-		#expect(image.width == 500)
-		#expect(image.height == 500)
+		#expect(image.width * image.height <= 250_000)
+		#expect(max(image.width, image.height) >= 500)
 	}
 
 	@Test
