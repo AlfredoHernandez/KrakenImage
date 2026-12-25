@@ -44,6 +44,14 @@ public final class ImageCache {
 		return try await ImagePipeline(loader: loader, cache: self).image(for: ImageRequest(url: url, targetSize: targetSize)).cgImage
 	}
 
+	/// Removes one image, such as a photo that changed under the same URL, so the next load asks the server for it.
+	///
+	/// A view that already shows the image keeps it, until the view gets a new identity. From the memory, it removes only
+	/// the image of this loader. If yours asks for another URL, the file of that one stays on disk.
+	public func removeImage(for url: URL, loader: some ImageDataLoader = URLSessionImageDataLoader()) {
+		store.removeImage(for: ImageKey(loader: loader, request: ImageRequest(url: url, targetSize: nil)))
+	}
+
 	/// The images that already show stay. A loader with its own `URLSession` keeps the HTTP cache of that session.
 	/// A download that you start yourself with `URLSessionImageDataLoader` can still store its response after this call.
 	public func removeAll() {

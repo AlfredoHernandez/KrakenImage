@@ -10,6 +10,8 @@ final class ImageStore {
 	private let storedResponses: StoredResponses
 	let downloads = SharedTasks<ImageKey, StoredResponses.Download>()
 	private let loads = SharedTasks<ImageKey, DecodedImage>()
+	/// How many times each image was removed, so that a load from before a removal does not keep its image.
+	private var removals = [ImageKey: Int]()
 
 	init(images: any ImageMemoryCache, storedResponses: StoredResponses) {
 		self.images = images
@@ -29,11 +31,23 @@ final class ImageStore {
 		if let image = image(for: key) {
 			return image
 		}
+		let removal = removals[key.fullSize]
 		return try await loads.value(for: key) { [self] in
 			let image = try await downloadImage(for: key)
-			insert(image, for: key)
+			if removals[key.fullSize] == removal {
+				insert(image, for: key)
+			}
 			return image
 		}
+	}
+
+	func removeImage(for key: ImageKey) {
+		let key = key.fullSize
+		removals[key, default: 0] += 1
+		images.removeImage(for: key)
+		loads.stopSharing { $0.fullSize == key }
+		downloads.stopSharing { $0 == key }
+		storedResponses.removeResponse(for: key.request.url)
 	}
 
 	private func insert(_ image: DecodedImage, for key: ImageKey) {

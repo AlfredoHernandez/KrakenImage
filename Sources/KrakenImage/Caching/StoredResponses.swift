@@ -12,7 +12,10 @@ final class StoredResponses {
 	}
 
 	fileprivate struct Source {
+		let id = UUID()
 		let url: URL
+		let generation: Int
+		let removal: Int
 		let responseURLs = ResponseURLs()
 		let usableResponses: UsableResponses
 	}
@@ -43,7 +46,9 @@ final class StoredResponses {
 	let cache: URLCache?
 	/// How many times the cache was cleared.
 	private var generation = 0
-	private var runningGenerations = [Int]()
+	/// How many times the response of each URL was removed on its own.
+	private var removals = [URL: Int]()
+	private var runningSources = [Source]()
 	private var usableResponses = UsableResponses(areUsableByDefault: true)
 
 	init(cache: URLCache?) {
@@ -55,12 +60,17 @@ final class StoredResponses {
 		removeStoredResponses()
 	}
 
+	func removeResponse(for url: URL) {
+		removals[url, default: 0] += 1
+		usableResponses.set(false, for: url)
+		cache?.removeCachedResponse(for: URLRequest(url: url))
+	}
+
 	func download(_ url: URL, with loader: any ImageDataLoader) async throws -> Download {
-		let source = Source(url: url, usableResponses: usableResponses)
+		let source = Source(url: url, generation: generation, removal: removals[url, default: 0], usableResponses: usableResponses)
 		let caching = caching(for: url)
-		let generation = generation
-		runningGenerations.append(generation)
-		defer { endDownload(of: generation) }
+		runningSources.append(source)
+		defer { endDownload(from: source) }
 		do {
 			let data = try await ResponseURLs.$current.withValue(source.responseURLs) {
 				try await HTTPCaching.$current.withValue(caching) { try await loader.data(from: url) }
@@ -75,6 +85,7 @@ final class StoredResponses {
 	}
 
 	func accept(_ download: Download) {
+		guard !wasRemoved(download.source) else { return }
 		download.source.usableResponses.set(true, for: download.source.url)
 	}
 
@@ -99,18 +110,22 @@ final class StoredResponses {
 	}
 
 	private func caching(for url: URL) -> HTTPCaching {
-		let isOldDownloadRunning = runningGenerations.contains { $0 != generation }
+		let isOldDownloadRunning = runningSources.contains { $0.generation != generation || ($0.url == url && wasRemoved($0)) }
 		return usableResponses.contains(url) && !isOldDownloadRunning ? .standard : .reload
 	}
 
-	/// `URLSession` stores a response before it delivers it, so one from before the last clear can be on disk again. A
-	/// redirect can store it under any URL.
-	private func endDownload(of downloadGeneration: Int) {
-		if let index = runningGenerations.firstIndex(of: downloadGeneration) {
-			runningGenerations.remove(at: index)
-		}
-		if downloadGeneration != generation {
+	private func wasRemoved(_ source: Source) -> Bool {
+		removals[source.url, default: 0] != source.removal
+	}
+
+	/// `URLSession` stores a response before it delivers it, so one from before the last clear or removal can be on disk
+	/// again. A redirect can store it under any URL, and a load that fails does not say which one.
+	private func endDownload(from source: Source) {
+		runningSources.removeAll { $0.id == source.id }
+		if source.generation != generation {
 			removeStoredResponses()
+		} else if wasRemoved(source) {
+			reject(source)
 		}
 	}
 

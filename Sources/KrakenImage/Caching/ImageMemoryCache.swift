@@ -7,4 +7,5 @@ protocol ImageMemoryCache {
 	func image(for key: ImageKey) -> DecodedImage?
 	/// The cache can drop any image at any time, also this one.
 	func insert(_ image: DecodedImage, for key: ImageKey)
+	func removeImage(for key: ImageKey)
 }

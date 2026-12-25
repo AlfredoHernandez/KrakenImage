@@ -17,6 +17,10 @@ final class ImageMemoryCacheFake: ImageMemoryCache {
 	func insert(_ image: DecodedImage, for key: ImageKey) {
 		images[key] = image
 	}
+
+	func removeImage(for key: ImageKey) {
+		images[key] = nil
+	}
 }
 
 struct ForgetfulMemoryCache: ImageMemoryCache {
@@ -25,6 +29,8 @@ struct ForgetfulMemoryCache: ImageMemoryCache {
 	}
 
 	func insert(_: DecodedImage, for _: ImageKey) {}
+
+	func removeImage(for _: ImageKey) {}
 }
 
 extension ImageCache {
