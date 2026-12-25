@@ -10,6 +10,7 @@ protocol ConnectionMonitor: Sendable {
 	func connectionStatuses() -> AsyncStream<Bool>
 }
 
+/// On an Apple Watch, most apps never get a connected status: Apple's technote TN3135 says why.
 struct SystemConnectionMonitor: ConnectionMonitor {
 	private static let queue = DispatchQueue(label: "KrakenImage.SystemConnectionMonitor")
 

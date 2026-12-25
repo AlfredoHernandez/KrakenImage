@@ -65,6 +65,8 @@ RemoteImage(url: url, targetSize: CGSize(width: 120, height: 180), label: Text("
 
 A minor version can add phases, and `@unknown default` is for those. ``ImageLoadingError`` has texts for users in English and Spanish. If your own loader throws its own errors, make them conform to `LocalizedError`.
 
+After a failure of the connection, the image also loads again on its own when a lost connection returns, except on watchOS.
+
 ## Next steps
 
 <doc:CachingAndLoaders> explains what the package keeps, how to load images ahead and how to load the data your way.

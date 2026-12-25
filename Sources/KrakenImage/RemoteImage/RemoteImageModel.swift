@@ -69,6 +69,8 @@ final class RemoteImageModel {
 		guard case let .failure(error) = finishedLoad?.result, isConnectionFailure(error) else { return }
 		var isLost = false
 		for await isConnected in monitor.connectionStatuses() {
+			// A stream still gives the values of its buffer to a cancelled task.
+			guard !Task.isCancelled else { return }
 			if isConnected, isLost {
 				retry()
 				return
@@ -105,12 +107,23 @@ final class RemoteImageModel {
 		return error
 	}
 
-	/// A loader of the app can throw its own `URLError`.
 	private func isConnectionFailure(_ error: any Error) -> Bool {
-		if case .connectionFailed = error as? ImageLoadingError {
-			return true
+		switch urlErrorCode(of: error) {
+		case .notConnectedToInternet, .networkConnectionLost, .timedOut, .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed,
+		     .secureConnectionFailed, .dataNotAllowed, .internationalRoamingOff, .callIsActive:
+			true
+
+		default:
+			false
 		}
-		return error is URLError
+	}
+
+	/// A loader of the app can throw its own `URLError`.
+	private func urlErrorCode(of error: any Error) -> URLError.Code? {
+		if case let .connectionFailed(code) = error as? ImageLoadingError {
+			return code
+		}
+		return (error as? URLError)?.code
 	}
 
 	private func result(of request: ImageRequest, with pipeline: ImagePipeline) async -> Result<DecodedImage, any Error> {

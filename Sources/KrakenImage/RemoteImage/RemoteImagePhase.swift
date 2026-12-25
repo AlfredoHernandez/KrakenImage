@@ -19,7 +19,7 @@ public enum RemoteImagePhase: Sendable {
 	case success(Image)
 	/// The error is an `ImageLoadingError` or, with a loader of your own, the one that it threw.
 	///
-	/// `retry` does nothing once a new load has started. After a failure of the connection, a new load starts on its own if
-	/// the device loses its connection and gets it back.
+	/// `retry` does nothing once a new load has started. After a failure of the connection, a new load starts on its own
+	/// when a lost connection returns, except on watchOS.
 	case failure(any Error, retry: @MainActor () -> Void)
 }
