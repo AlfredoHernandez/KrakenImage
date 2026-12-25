@@ -5,6 +5,7 @@
 @testable import KrakenImage
 import CoreGraphics
 import Foundation
+import SwiftUI
 import Testing
 
 @MainActor
@@ -34,6 +35,19 @@ struct ImageCacheLoadTests {
 		let shownImage = try await ImagePipeline(loader: loader, cache: sut).image(for: request)
 
 		#expect(try await sut.image(from: url, loader: loader) === shownImage.cgImage)
+	}
+
+	@Test
+	func `Shares the image with the views that have no loader of their own`() async throws {
+		let sut = ImageCache()
+		let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+		try TestImage.data().write(to: file)
+		defer { try? FileManager.default.removeItem(at: file) }
+
+		let image = try await sut.image(from: file)
+
+		let pipeline = ImagePipeline(loader: EnvironmentValues().imageDataLoader, cache: sut)
+		#expect(pipeline.cachedImage(for: ImageRequest(url: file, targetSize: nil))?.cgImage === image)
 	}
 
 	@Test

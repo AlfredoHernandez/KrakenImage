@@ -159,13 +159,15 @@ It loads the first URLs first, only a few at a time, so that the images on scree
 
 ## Load an image without a view
 
-`ImageCache.shared` also gives you the image itself, such as for a widget, a notification or an image to share:
+`ImageCache.shared` also gives you the image itself, such as for a widget or to share it:
 
 ```swift
 let cover = try await ImageCache.shared.image(from: url, targetPixelSize: CGSize(width: 480, height: 480))
 ```
 
-The size is in pixels. In a widget, load the image while you make the timeline, keep it in the entry and show it with `Image(decorative: cover, scale: 3)`. Always give a size there, because widgets have little memory.
+The size is in pixels, and the image covers it, so it can be larger. If your views use your own loader, give it here too.
+
+In a widget, load the image while you make the timeline, keep it in the entry and show it with `Image(decorative: cover, scale: 1).resizable()`. Widgets have little memory, so always give a size there, and the same one for each size of the widget.
 
 ## Use your own loader
 

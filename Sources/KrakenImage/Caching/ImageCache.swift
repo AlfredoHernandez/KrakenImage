@@ -27,12 +27,12 @@ public final class ImageCache {
 		store = ImageStore(images: makeMemoryCache(), storedResponses: storedResponses)
 	}
 
-	/// Loads an image where there is no view that waits for it, such as in the timeline of a widget. It shares the image
-	/// and the download with each `RemoteImage` that has the same loader. The `imageDataLoader(_:)` of a view does not
-	/// count here.
+	/// Shares the image and the download with each `RemoteImage` that has the same loader. The `imageDataLoader(_:)` of a
+	/// view does not count here.
 	///
 	/// The image keeps only the pixels that it needs to cover the target size, which is in pixels and not in points. It
-	/// can be larger, if the cache already has a larger one. Nil gives the full size, up to 50 million pixels.
+	/// can be larger, if the cache already has a larger one. Nil, or a side that is not positive and finite, gives the
+	/// full size.
 	///
 	/// - Throws: `ImageLoadingError`, `CancellationError` when the calling task is cancelled, or what your loader throws.
 	public func image(

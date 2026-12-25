@@ -51,17 +51,28 @@ CoverPage(book: book)
 
 ## Load an image without a view
 
-The views of a widget do not wait for an image. Load it while you make the timeline, and keep it in the entry:
+The views of a widget do not wait for an image. Load it with ``ImageCache/image(from:targetPixelSize:loader:)`` while you make the timeline, and keep it in the entry. If the load fails, ask for a new timeline soon:
 
 ```swift
 func timeline(for configuration: BookIntent, in context: Context) async -> Timeline<BookEntry> {
-	let size = CGSize(width: context.displaySize.width * 3, height: context.displaySize.height * 3)
+	let size = CGSize(width: 480, height: 480)
 	let cover = try? await ImageCache.shared.image(from: configuration.coverURL, targetPixelSize: size)
-	return Timeline(entries: [BookEntry(date: .now, cover: cover)], policy: .never)
+	let policy: TimelineReloadPolicy = cover == nil ? .after(.now.addingTimeInterval(15 * 60)) : .never
+	return Timeline(entries: [BookEntry(date: .now, cover: cover)], policy: policy)
 }
 ```
 
-Show it with `Image(decorative: cover, scale: 3)`. Always give a size there, because widgets have little memory. A widget is another process, so it does not share the cache of the app.
+The image covers the size, so make it resizable in the view of the entry:
+
+```swift
+if let cover = entry.cover {
+	Image(decorative: cover, scale: 1)
+		.resizable()
+		.scaledToFill()
+}
+```
+
+Widgets have little memory, so always give a size, and the same one for each size of the widget: an image that is already in memory can be larger than the size that you ask for. A widget is another process, so it does not share the cache of the app. If your views use your own loader, give it here too.
 
 ## Replace the loader
 
