@@ -33,4 +33,5 @@ Images decode outside the main thread. ``ImageCache`` keeps them, and the ones i
 
 - ``ImageDataLoader``
 - ``URLSessionImageDataLoader``
+- ``SampleImageDataLoader``
 - ``SwiftUICore/View/imageDataLoader(_:)``

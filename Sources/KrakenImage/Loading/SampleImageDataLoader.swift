@@ -2,22 +2,40 @@
 //  Copyright © 2026 Jesús Alfredo Hernández Alarcón. All rights reserved.
 //
 
-#if DEBUG
 import CoreGraphics
 import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
-enum PreviewImageDataLoader: ImageDataLoader {
-	case image
-	case failure
-	case pending
+/// Gives the same result for every URL and never uses the network, for previews and tests of your own views.
+///
+/// ```swift
+/// #Preview {
+///     CoverView(url: URL(string: "https://example.com/cover.jpg"))
+///         .imageDataLoader(SampleImageDataLoader.image)
+/// }
+/// ```
+public struct SampleImageDataLoader: ImageDataLoader {
+	private enum Result {
+		case image
+		case failure
+		case loading
+	}
 
-	func data(from _: URL) async throws -> Data {
-		switch self {
+	/// A landscape of 600 x 400 pixels.
+	public static let image = SampleImageDataLoader(result: .image)
+	/// Throws the `ImageLoadingError` of a device without a connection.
+	public static let failure = SampleImageDataLoader(result: .failure)
+	/// Never ends, unless its task is cancelled.
+	public static let loading = SampleImageDataLoader(result: .loading)
+
+	private let result: Result
+
+	public func data(from _: URL) async throws -> Data {
+		switch result {
 		case .image: try Self.landscape()
 		case .failure: throw ImageLoadingError.connectionFailed(.notConnectedToInternet)
-		case .pending: try await Self.waitForCancellation()
+		case .loading: try await Self.waitForCancellation()
 		}
 	}
 
@@ -62,4 +80,3 @@ enum PreviewImageDataLoader: ImageDataLoader {
 		return data as Data
 	}
 }
-#endif

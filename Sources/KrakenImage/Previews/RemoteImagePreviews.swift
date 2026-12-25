@@ -15,35 +15,35 @@ import SwiftUI
 	LightAndDarkPreview {
 		RemoteImage(url: previewURL)
 	}
-	.imageDataLoader(PreviewImageDataLoader.pending)
+	.imageDataLoader(SampleImageDataLoader.loading)
 }
 
 #Preview("Success") {
 	LightAndDarkPreview {
 		RemoteImage(url: previewURL, label: Text(verbatim: "Sun over two hills"))
 	}
-	.imageDataLoader(PreviewImageDataLoader.image)
+	.imageDataLoader(SampleImageDataLoader.image)
 }
 
 #Preview("Success, fill") {
 	LightAndDarkPreview {
 		RemoteImage(url: previewURL, contentMode: .fill, label: Text(verbatim: "Sun over two hills"))
 	}
-	.imageDataLoader(PreviewImageDataLoader.image)
+	.imageDataLoader(SampleImageDataLoader.image)
 }
 
 #Preview("Failure") {
 	LightAndDarkPreview {
 		RemoteImage(url: previewURL)
 	}
-	.imageDataLoader(PreviewImageDataLoader.failure)
+	.imageDataLoader(SampleImageDataLoader.failure)
 }
 
 #Preview("Failure, large text") {
 	LightAndDarkPreview {
 		RemoteImage(url: previewURL)
 	}
-	.imageDataLoader(PreviewImageDataLoader.failure)
+	.imageDataLoader(SampleImageDataLoader.failure)
 	.dynamicTypeSize(.accessibility5)
 }
 
@@ -53,7 +53,7 @@ import SwiftUI
 			RemoteImage(url: previewURL).frame(width: side, height: side)
 		}
 	}
-	.imageDataLoader(PreviewImageDataLoader.failure)
+	.imageDataLoader(SampleImageDataLoader.failure)
 }
 
 #Preview("Long and small sizes") {
@@ -87,7 +87,7 @@ struct LightAndDarkPreview<Content: View>: View {
 }
 
 struct SizesPreview: View {
-	private let loaders = [PreviewImageDataLoader.pending, .image, .failure]
+	private let loaders = [SampleImageDataLoader.loading, .image, .failure]
 
 	var body: some View {
 		VStack {
@@ -105,7 +105,7 @@ struct SizesPreview: View {
 }
 
 struct CustomContentPreview: View {
-	private let loaders = [PreviewImageDataLoader.pending, .image, .failure]
+	private let loaders = [SampleImageDataLoader.loading, .image, .failure]
 
 	var body: some View {
 		HStack {
