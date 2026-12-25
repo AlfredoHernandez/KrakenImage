@@ -10,8 +10,7 @@ struct ImageKey: Hashable {
 		ImageKey(loader: loader, request: ImageRequest(url: request.url, targetSize: nil))
 	}
 
-	/// Only the memory uses the key of the loader. A download keeps its own URL, because the signature of another one can
-	/// have expired.
+	/// Do not use it to share a download: the signature of another URL can have expired.
 	var inMemory: ImageKey {
 		ImageKey(loader: loader, request: ImageRequest(url: loader.cacheKey(for: request.url), targetSize: nil))
 	}

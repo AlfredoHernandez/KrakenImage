@@ -232,13 +232,13 @@ struct SignedImageDataLoader: ImageDataLoader {
 
 	func cacheKey(for url: URL) -> URL {
 		guard var components = URLComponents(url: url, resolvingAgainstBaseURL: true) else { return url }
-		components.queryItems?.removeAll { ["signature", "expires"].contains($0.name) }
+		components.percentEncodedQueryItems?.removeAll { ["signature", "expires"].contains($0.name) }
 		return components.url ?? url
 	}
 }
 ```
 
-Remove only the names that your server uses for the signature, and keep each part that changes the image, such as its size. The cache on disk still uses the whole URL.
+Remove only the names that your server uses for the signature, and keep each part that changes the image, such as its size. When the image itself changes, its key must change too. The cache on disk still uses the whole URL.
 
 ## Example app
 

@@ -106,6 +106,60 @@ struct CacheKeyTests {
 		#expect(pipeline.key(for: oldRequest) != pipeline.key(for: newRequest))
 	}
 
+	@Test
+	func `A view loads again when the loader and the signature change together`() async throws {
+		let (oldPipeline, spy) = makeSUT()
+		let (newPipeline, _) = makeSUT()
+		let sut = RemoteImageModel()
+		let oldRequest = request(oldURL)
+		let load = await startWaiting { await sut.load(oldRequest, with: oldPipeline) }
+		try #require(await spy.wait(for: .started(oldURL)))
+		try spy.complete(with: TestImage.data())
+		try await load.value
+
+		let isLoading = if case .loading = sut.state(for: request(newURL), in: newPipeline) {
+			true
+		} else {
+			false
+		}
+
+		#expect(isLoading)
+	}
+
+	@Test
+	func `A failed signature does not stop the load of another one`() async throws {
+		let (sut, spy) = makeSUT()
+		let (oldRequest, newRequest) = (request(oldURL), request(newURL))
+		let oldLoad = await startWaiting { try await sut.image(for: oldRequest) }
+		let newLoad = await startWaiting { try await sut.image(for: newRequest) }
+		try #require(await spy.wait(forAll: [.started(oldURL), .started(newURL)]))
+		let oldIndex = try #require(spy.requestedURLs.firstIndex(of: oldURL))
+
+		spy.complete(at: oldIndex, with: ImageLoadingError.unexpectedStatusCode(403))
+		try spy.complete(at: 1 - oldIndex, with: TestImage.data())
+
+		await #expect(throws: ImageLoadingError.self) { try await oldLoad.value }
+		_ = try await newLoad.value
+	}
+
+	@Test
+	func `After a removal, a load does not join the one that ran before with another signature`() async throws {
+		let cache = ImageCache()
+		let (sut, spy) = makeSUT(cache: cache)
+		let request = request(oldURL)
+		let oldLoad = await startWaiting { try await sut.image(for: request) }
+		try #require(await spy.wait(for: .started(oldURL)))
+
+		cache.removeImage(for: newURL, loader: sut.loader)
+		let newLoad = await startWaiting { try await sut.image(for: request) }
+
+		try #require(await spy.wait(for: .started(oldURL)))
+		try spy.complete(at: 0, with: TestImage.data())
+		try spy.complete(at: 1, with: TestImage.data())
+		_ = try await oldLoad.value
+		_ = try await newLoad.value
+	}
+
 	private func makeSUT(cache: ImageCache = ImageCache()) -> (sut: ImagePipeline, spy: ImageDataLoaderSpy) {
 		let spy = ImageDataLoaderSpy()
 		return (ImagePipeline(loader: SignedImageDataLoader(loader: spy), cache: cache), spy)
@@ -132,7 +186,7 @@ private struct SignedImageDataLoader: ImageDataLoader {
 		try await loader.data(from: url)
 	}
 
-	nonisolated func cacheKey(for url: URL) -> URL {
+	func cacheKey(for url: URL) -> URL {
 		var components = URLComponents(url: url, resolvingAgainstBaseURL: true)
 		components?.query = nil
 		return components?.url ?? url

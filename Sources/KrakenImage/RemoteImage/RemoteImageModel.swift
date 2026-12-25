@@ -24,8 +24,9 @@ final class RemoteImageModel {
 	private var finishedLoad: FinishedLoad?
 	@ObservationIgnored private var latestLoadID = 0
 
-	/// Loading is every URL with no finished load and no cached image, so a cancelled load leaves no state behind and
-	/// the result of one URL never shows for another. A failure shows only for the loader that had it.
+	/// Loading is every URL with no finished load and no cached image, so a cancelled load leaves no state behind.
+	/// The image of another URL shows only when both have the same cache key and loader. A failure shows only for its own
+	/// URL and loader.
 	func state(for request: ImageRequest?, in pipeline: ImagePipeline) -> State {
 		guard let request else { return .empty }
 		if let error = failure(for: pipeline.key(for: request)) {
@@ -79,9 +80,8 @@ final class RemoteImageModel {
 
 	private func shownImage(for request: ImageRequest, in pipeline: ImagePipeline) -> DecodedImage? {
 		guard let finishedLoad, case let .success(image) = finishedLoad.result else { return nil }
-		let shownURL = finishedLoad.key.request.url
-		let isSameImage = shownURL == request.url
-			|| pipeline.loader.cacheKey(for: shownURL) == pipeline.loader.cacheKey(for: request.url)
+		let isSameImage = finishedLoad.key.request.url == request.url
+			|| finishedLoad.key.inMemory == pipeline.key(for: request).inMemory
 		return isSameImage ? image : nil
 	}
 

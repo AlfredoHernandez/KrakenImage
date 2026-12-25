@@ -12,7 +12,7 @@ Know what the package keeps, load images ahead and replace the loader.
 | Expiry | None | The HTTP cache headers |
 | Loaders | All | The default one |
 
-An image in memory does not expire, so give an image that changes a new URL, or remove the old one.
+An image in memory does not expire, so give an image that changes a new URL, or remove the old one. If your loader has a cache key, the new URL needs a new key.
 
 Views that ask for the same image at the same time share one download.
 
@@ -107,9 +107,11 @@ If the URL of an image changes but the image does not, such as with a signature 
 ```swift
 func cacheKey(for url: URL) -> URL {
 	guard var components = URLComponents(url: url, resolvingAgainstBaseURL: true) else { return url }
-	components.queryItems?.removeAll { ["signature", "expires"].contains($0.name) }
+	components.percentEncodedQueryItems?.removeAll { ["signature", "expires"].contains($0.name) }
 	return components.url ?? url
 }
 ```
+
+The method must return `URL`. With `URL?` or another name, the code compiles, but the key is still the whole URL. A loader that wraps another one must call its `cacheKey(for:)`, if it has one.
 
 If your loader has its own `URLSession`, that session decides what it stores, and ``ImageCache`` does not clear it.
