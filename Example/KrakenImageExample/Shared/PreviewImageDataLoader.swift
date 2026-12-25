@@ -6,7 +6,6 @@
 import KrakenImage
 import UIKit
 
-/// Draws an image in code, so previews need no network.
 struct PreviewImageDataLoader: ImageDataLoader {
 	func data(from _: URL) async throws -> Data {
 		let bounds = CGRect(x: 0, y: 0, width: 600, height: 400)
