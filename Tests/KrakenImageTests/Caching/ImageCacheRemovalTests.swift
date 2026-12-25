@@ -14,7 +14,6 @@ struct ImageCacheRemovalTests {
 	private let url: URL
 	private let otherURL: URL
 
-	/// `URLCache` keeps no file URL on disk.
 	init() throws {
 		url = try #require(URL(string: "https://example.com/any"))
 		otherURL = try #require(URL(string: "https://example.com/other"))
@@ -129,13 +128,81 @@ struct ImageCacheRemovalTests {
 	func `Ignores the stored response when the removal comes while its image decodes`() async throws {
 		let sut = StoredResponses(cache: nil)
 		let loader = HTTPCachingRecorder()
-		let download = try await sut.download(url, with: loader)
+		let key = ImageKey(loader: loader, request: request(url))
+		let download = try await sut.download(key)
 
-		sut.removeResponse(for: url)
+		sut.removeResponse(for: key)
 		sut.accept(download)
 
-		_ = try await sut.download(url, with: loader)
+		_ = try await sut.download(key)
 		#expect(loader.recorded == [.standard, .reload])
+	}
+
+	@Test
+	func `Ignores the stored response when the old load ends while the new image decodes`() async throws {
+		let sut = StoredResponses(cache: nil)
+		let (oldLoader, loader) = (ImageDataLoaderSpy(), HTTPCachingRecorder())
+		let oldKey = ImageKey(loader: oldLoader, request: request(url))
+		let key = ImageKey(loader: loader, request: request(url))
+		let oldDownload = await startWaiting { try await sut.download(oldKey) }
+		try #require(await oldLoader.wait(for: .started(url)))
+
+		sut.removeResponse(for: oldKey)
+		let download = try await sut.download(key)
+		oldLoader.complete(with: Data())
+		_ = try await oldDownload.value
+		sut.accept(download)
+
+		_ = try await sut.download(key)
+		#expect(loader.recorded == [.reload, .reload])
+	}
+
+	@Test
+	func `Each loader ignores its stored response once, also after another one loaded the same URL`() async throws {
+		let sut = ImageCache(diskCache: nil) { ForgetfulMemoryCache() }
+		let loaders = try [HTTPCachingRecorder(data: TestImage.data()), HTTPCachingRecorder(data: TestImage.data())]
+		for loader in loaders {
+			sut.removeImage(for: url, loader: loader)
+		}
+
+		for loader in loaders + loaders {
+			_ = try await ImagePipeline(loader: loader, cache: sut).image(for: request(url))
+		}
+
+		#expect(loaders.map(\.recorded) == [[.reload, .standard], [.reload, .standard]])
+	}
+
+	@Test
+	func `Ignores the stored response again after a load that got no response`() async throws {
+		let sut = ImageCache(diskCache: nil) { ForgetfulMemoryCache() }
+		let loader = try HTTPCachingRecorder(data: TestImage.data())
+		let pipeline = ImagePipeline(loader: loader, cache: sut)
+
+		sut.removeImage(for: url, loader: loader)
+		loader.error = ImageLoadingError.connectionFailed(.notConnectedToInternet)
+		_ = try? await pipeline.image(for: request(url))
+		loader.error = nil
+		_ = try await pipeline.image(for: request(url))
+		_ = try await pipeline.image(for: request(url))
+
+		#expect(loader.recorded == [.reload, .reload, .standard])
+	}
+
+	@Test
+	func `Does not keep the loader of a removed image after its next load`() async throws {
+		let sut = ImageCache(diskCache: nil) { ForgetfulMemoryCache() }
+		weak var weakLoader: HTTPCachingRecorder?
+		do {
+			let loader = try HTTPCachingRecorder(data: TestImage.data())
+			weakLoader = loader
+			sut.removeImage(for: url, loader: loader)
+			_ = try await ImagePipeline(loader: loader, cache: sut).image(for: request(url))
+		}
+
+		while weakLoader != nil {
+			try Task.checkCancellation()
+			await Task.yield()
+		}
 	}
 
 	private func request(_ url: URL, targetSize: PixelSize? = nil) -> ImageRequest {

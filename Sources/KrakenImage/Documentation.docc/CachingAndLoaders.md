@@ -38,7 +38,7 @@ struct CoverScreen: View {
 }
 ```
 
-``ImageCache/removeImage(for:loader:)`` removes only one, such as a profile photo that changed under the same URL. If its view uses your own loader, give that loader too.
+``ImageCache/removeImage(for:loader:)`` removes only one, such as a profile photo that changed under the same URL. If its view uses your own loader, give that loader too. A view that shows the image also needs a new identity.
 
 To load without the cache, use ``SwiftUICore/View/imageCacheDisabled(_:)``.
 

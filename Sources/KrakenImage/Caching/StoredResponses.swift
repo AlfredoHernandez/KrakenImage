@@ -11,13 +11,24 @@ final class StoredResponses {
 		fileprivate let source: Source
 	}
 
-	fileprivate struct Source {
-		let id = UUID()
-		let url: URL
+	@MainActor
+	fileprivate final class Source {
+		let key: ImageKey
 		let generation: Int
-		let removal: Int
 		let responseURLs = ResponseURLs()
 		let usableResponses: UsableResponses
+		/// Its response cannot make the one on disk usable again.
+		var isOutdated = false
+
+		var url: URL {
+			key.request.url
+		}
+
+		init(key: ImageKey, generation: Int, usableResponses: UsableResponses) {
+			self.key = key
+			self.generation = generation
+			self.usableResponses = usableResponses
+		}
 	}
 
 	/// `URLCache` removes a response some time after it is asked to, so until then it could still serve it.
@@ -46,9 +57,12 @@ final class StoredResponses {
 	let cache: URLCache?
 	/// How many times the cache was cleared.
 	private var generation = 0
-	/// How many times the response of each URL was removed on its own.
-	private var removals = [URL: Int]()
 	private var runningSources = [Source]()
+	/// Also has the ones whose image decodes now.
+	private let sources = NSHashTable<Source>.weakObjects()
+	/// The removed images that did not load again yet. A loader can ask for another URL, so the response of one loader
+	/// says nothing about the response of another.
+	private var removedKeys = Set<ImageKey>()
 	private var usableResponses = UsableResponses(areUsableByDefault: true)
 
 	init(cache: URLCache?) {
@@ -60,20 +74,25 @@ final class StoredResponses {
 		removeStoredResponses()
 	}
 
-	func removeResponse(for url: URL) {
-		removals[url, default: 0] += 1
+	func removeResponse(for key: ImageKey) {
+		let url = key.request.url
+		for source in sources.allObjects where source.url == url {
+			source.isOutdated = true
+		}
+		removedKeys.insert(key)
 		usableResponses.set(false, for: url)
 		cache?.removeCachedResponse(for: URLRequest(url: url))
 	}
 
-	func download(_ url: URL, with loader: any ImageDataLoader) async throws -> Download {
-		let source = Source(url: url, generation: generation, removal: removals[url, default: 0], usableResponses: usableResponses)
-		let caching = caching(for: url)
+	func download(_ key: ImageKey) async throws -> Download {
+		let source = Source(key: key, generation: generation, usableResponses: usableResponses)
+		let caching = caching(for: key)
+		sources.add(source)
 		runningSources.append(source)
 		defer { endDownload(from: source) }
 		do {
 			let data = try await ResponseURLs.$current.withValue(source.responseURLs) {
-				try await HTTPCaching.$current.withValue(caching) { try await loader.data(from: url) }
+				try await HTTPCaching.$current.withValue(caching) { try await key.loader.data(from: source.url) }
 			}
 			return Download(data: data, source: source)
 		} catch {
@@ -85,8 +104,10 @@ final class StoredResponses {
 	}
 
 	func accept(_ download: Download) {
-		guard !wasRemoved(download.source) else { return }
-		download.source.usableResponses.set(true, for: download.source.url)
+		let source = download.source
+		guard !source.isOutdated else { return }
+		removedKeys.remove(source.key)
+		source.usableResponses.set(true, for: source.url)
 	}
 
 	func reject(_ download: Download) {
@@ -109,27 +130,34 @@ final class StoredResponses {
 		}
 	}
 
-	private func caching(for url: URL) -> HTTPCaching {
-		let isOldDownloadRunning = runningSources.contains { $0.generation != generation || ($0.url == url && wasRemoved($0)) }
-		return usableResponses.contains(url) && !isOldDownloadRunning ? .standard : .reload
-	}
-
-	private func wasRemoved(_ source: Source) -> Bool {
-		removals[source.url, default: 0] != source.removal
+	private func caching(for key: ImageKey) -> HTTPCaching {
+		let url = key.request.url
+		let isOldDownloadRunning = runningSources.contains { $0.generation != generation || ($0.url == url && $0.isOutdated) }
+		let isUsable = usableResponses.contains(url) && !removedKeys.contains(key)
+		return isUsable && !isOldDownloadRunning ? .standard : .reload
 	}
 
 	/// `URLSession` stores a response before it delivers it, so one from before the last clear or removal can be on disk
 	/// again. A redirect can store it under any URL, and a load that fails does not say which one.
 	private func endDownload(from source: Source) {
-		runningSources.removeAll { $0.id == source.id }
+		runningSources.removeAll { $0 === source }
 		if source.generation != generation {
 			removeStoredResponses()
-		} else if wasRemoved(source) {
+		} else if source.isOutdated {
 			reject(source)
+			outdateFinishedDownloads(of: source.url)
+		}
+	}
+
+	/// Their response can be the one that was just removed, so the next load must not look for it.
+	private func outdateFinishedDownloads(of url: URL) {
+		for source in sources.allObjects where source.url == url && !runningSources.contains(where: { $0 === source }) {
+			source.isOutdated = true
 		}
 	}
 
 	private func removeStoredResponses() {
+		removedKeys.removeAll()
 		usableResponses = UsableResponses(areUsableByDefault: false)
 		cache?.removeAllCachedResponses()
 	}
