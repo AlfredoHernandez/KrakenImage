@@ -49,6 +49,20 @@ CoverPage(book: book)
 	.prefetchImages(nextCoverURLs, targetSize: CGSize(width: 120, height: 180))
 ```
 
+## Load an image without a view
+
+The views of a widget do not wait for an image. Load it while you make the timeline, and keep it in the entry:
+
+```swift
+func timeline(for configuration: BookIntent, in context: Context) async -> Timeline<BookEntry> {
+	let size = CGSize(width: context.displaySize.width * 3, height: context.displaySize.height * 3)
+	let cover = try? await ImageCache.shared.image(from: configuration.coverURL, targetPixelSize: size)
+	return Timeline(entries: [BookEntry(date: .now, cover: cover)], policy: .never)
+}
+```
+
+Show it with `Image(decorative: cover, scale: 3)`. Always give a size there, because widgets have little memory. A widget is another process, so it does not share the cache of the app.
+
 ## Replace the loader
 
 Write a type that conforms to ``ImageDataLoader`` and set it with ``SwiftUICore/View/imageDataLoader(_:)``. It can also wrap the default loader. This one asks the server for a smaller file:
