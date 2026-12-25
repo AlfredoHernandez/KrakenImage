@@ -26,13 +26,11 @@ jobs:
       - run: |
           run() {
             code=0
-            perl -e 'alarm 25; exec @ARGV' swift test --skip-build --filter "$2" > out.log 2>&1 || code=$?
+            perl -e 'alarm 12; exec @ARGV' swift test --skip-build --filter "$2" > out.log 2>&1 || code=$?
             echo "RESULT $1 exit $code"
             if [ $code != 0 ] || [ "$3" = show ]; then grep -E "PROBE|recorded an issue" out.log | cut -c1-250 || true; fi
           }
-          run first 'A new target size during the first load' show
-          for i in 1 2 3 4 5 6; do run "alone $i" 'A new target size during the first load'; done
-          for i in 1 2 3 4 5 6; do run "suite $i" 'RemoteImageCacheTests'; done
+          for i in 1 2 3 4 5 6 7 8; do run "alone $i" 'A new target size during the first load' show; done
           for i in 1 2 3 4 5 6; do yes > /dev/null & done
-          for i in 1 2 3 4 5 6; do run "busy $i" 'A new target size during the first load'; done
+          for i in 1 2 3 4 5 6 7 8; do run "busy $i" 'A new target size during the first load' show; done
           kill $(jobs -p)
