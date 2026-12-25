@@ -23,6 +23,7 @@ final class SharedTasks<Key: Hashable & Sendable, Value: Sendable> {
 	/// Throws `CancellationError` as soon as the calling task is cancelled.
 	func value(for key: Key, operation: @escaping @MainActor () async throws -> Value) async throws -> Value {
 		try Task.checkCancellation()
+		print("PROBE shared", Value.self, running[key] == nil ? "START" : "join")
 		let shared = running[key].map(join) ?? start(operation, for: key)
 		let waiterID = UUID()
 		return try await withTaskCancellationHandler {
@@ -54,6 +55,7 @@ final class SharedTasks<Key: Hashable & Sendable, Value: Sendable> {
 	}
 
 	private func finish(_ shared: SharedTask, with result: Result<Value, any Error>) {
+		print("PROBE finish", Value.self)
 		stopSharing(shared)
 		for waiter in shared.waiters.values {
 			waiter.resume(with: result)
@@ -69,6 +71,7 @@ final class SharedTasks<Key: Hashable & Sendable, Value: Sendable> {
 	}
 
 	private func cancelIfUnused(_ shared: SharedTask) {
+		print("PROBE cancelIfUnused", Value.self, "unused", shared.waiters.isEmpty)
 		guard shared.waiters.isEmpty else { return }
 		stopSharing(shared)
 		shared.task?.cancel()

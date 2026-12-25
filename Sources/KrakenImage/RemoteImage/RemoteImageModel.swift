@@ -39,6 +39,7 @@ final class RemoteImageModel {
 	/// also when the new load fails.
 	func load(_ request: ImageRequest?, with pipeline: ImagePipeline) async {
 		latestLoadID += 1
+		print("PROBE load start", latestLoadID, request?.targetSize as Any, "cancelled", Task.isCancelled)
 		let shownImage = shownImage(for: request?.url)
 		if let request, let shownImage, hasEnoughPixels(shownImage, for: request) {
 			return
@@ -51,6 +52,7 @@ final class RemoteImageModel {
 
 		let loadID = latestLoadID
 		let result = await result(of: request, with: pipeline)
+		print("PROBE load end", loadID, "cancelled", Task.isCancelled)
 		guard !Task.isCancelled, loadID == latestLoadID else { return }
 		if case .failure = result, shownImage != nil {
 			return

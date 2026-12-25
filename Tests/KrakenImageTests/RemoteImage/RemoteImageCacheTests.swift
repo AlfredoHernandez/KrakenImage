@@ -84,8 +84,10 @@ struct RemoteImageCacheTests {
 		try #require(await loader.wait(for: .started(url)))
 		try #require(await phases.wait(for: .loading))
 
+		print("PROBE test sets the size, phases", phases.recordedNames)
 		sut.screen.targetSize = CGSize(width: 20, height: 20)
 		try #require(await phases.wait(for: .loading))
+		print("PROBE test completes, phases", phases.recordedNames)
 		try loader.complete(with: TestImage.data(width: 400, height: 200))
 
 		#expect(await phases.waitForImage(of: CGSize(width: 40, height: 20)))
