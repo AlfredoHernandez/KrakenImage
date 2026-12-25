@@ -7,6 +7,8 @@ import SwiftUI
 extension EnvironmentValues {
 	@Entry var isImageAnimationDisabled = false
 	@Entry var imageAnimationClock: any Clock<Duration> = ContinuousClock()
+	/// For tests: the Mac that runs them can have Reduce Motion on, and SwiftUI does not let them change that value.
+	@Entry var ignoresMotionSettings = false
 }
 
 public extension View {
@@ -23,10 +25,15 @@ struct ImageAnimationEnvironment: DynamicProperty {
 	@Environment(\.isImageAnimationDisabled) private var isDisabled
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 	@Environment(\.accessibilityPlayAnimatedImages) private var playsAnimatedImages
+	@Environment(\.ignoresMotionSettings) private var ignoresMotionSettings
 	@Environment(\.imageAnimationClock) var clock
 
 	var isEnabled: Bool {
-		Self.isEnabled(isDisabled: isDisabled, reduceMotion: reduceMotion, playsAnimatedImages: playsAnimatedImages)
+		Self.isEnabled(
+			isDisabled: isDisabled,
+			reduceMotion: reduceMotion && !ignoresMotionSettings,
+			playsAnimatedImages: playsAnimatedImages || ignoresMotionSettings,
+		)
 	}
 
 	nonisolated static func isEnabled(isDisabled: Bool, reduceMotion: Bool, playsAnimatedImages: Bool) -> Bool {

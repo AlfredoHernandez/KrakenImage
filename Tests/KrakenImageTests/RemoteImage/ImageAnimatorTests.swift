@@ -37,7 +37,7 @@ struct ImageAnimatorTests {
 		let playing = await startWaiting { await sut.play(image, on: clock) }
 
 		for _ in 0 ..< 5 {
-			try await clock.advance(to: #require(clock.nextDeadline()))
+			try await clock.advanceToNextDeadline()
 		}
 		try await playing.value
 
@@ -74,7 +74,7 @@ struct ImageAnimatorTests {
 		let image = try await makeImage(delays: [0.1, 0.1, 0.1])
 		let newImage = try await makeImage(delays: [0.1, 0.1, 0.1])
 		let playing = await startWaiting { await sut.play(image, on: clock) }
-		try await clock.advance(to: #require(clock.nextDeadline()))
+		try await clock.advanceToNextDeadline()
 		_ = await clock.nextDeadline()
 		try #require(color(of: image) == .green)
 

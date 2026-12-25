@@ -4,6 +4,7 @@
 
 import Foundation
 import os
+import Testing
 
 final class TestClock: Clock {
 	typealias Duration = Swift.Duration
@@ -98,6 +99,11 @@ final class TestClock: Clock {
 				sleeper.continuation.resume()
 			}
 		}
+	}
+
+	func advanceToNextDeadline() async throws {
+		let deadline = await nextDeadline()
+		try advance(to: #require(deadline))
 	}
 
 	/// Returns false when the test's time limit cancels it.

@@ -7,7 +7,6 @@
 import SwiftUI
 import Testing
 
-/// They fail on a Mac with Reduce Motion, or with Animated Images turned off.
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
 struct RemoteImageAnimationTests {
@@ -36,7 +35,7 @@ struct RemoteImageAnimationTests {
 	@Test
 	func `Goes back to the first frame when the animation is disabled`() async throws {
 		let sut = try await makeSUT()
-		try await clock.advance(to: #require(clock.nextDeadline()))
+		try await clock.advanceToNextDeadline()
 		try #require(await phases.wait(for: .green))
 
 		settings.isAnimationDisabled = true
@@ -62,6 +61,7 @@ struct RemoteImageAnimationTests {
 			RemoteImage(url: screen.url) { phase in phases.record(phase) }
 				.imageAnimationDisabled(settings.isAnimationDisabled)
 				.environment(\.imageAnimationClock, clock)
+				.environment(\.ignoresMotionSettings, true)
 		}
 	}
 }
