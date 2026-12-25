@@ -29,10 +29,10 @@ struct ImageCacheLimitTests {
 
 	@Test
 	func `Starts with the limits of its parts`() {
-		let sut = ImageCache(diskCache: URLCache(memoryCapacity: 0, diskCapacity: 3_000_000)) { SystemImageMemoryCache(limit: 1_000_000) }
+		let sut = ImageCache(diskCache: URLCache(memoryCapacity: 0, diskCapacity: 10_000_000)) { SystemImageMemoryCache(limit: 1_000_000) }
 
 		#expect(sut.memoryLimit == 1_000_000)
-		#expect(sut.diskLimit == 3_000_000)
+		#expect(sut.diskLimit == 10_000_000)
 	}
 
 	@Test
@@ -55,8 +55,23 @@ struct ImageCacheLimitTests {
 
 		sut.diskLimit = 0
 
-		#expect(await folder.waitUntilRemoved(url))
 		#expect(folder.cache.diskCapacity == 0)
+		// Without a capacity, the cache does not read the files that it still has.
+		folder.cache.diskCapacity = 10_000_000
+		#expect(await folder.waitUntilRemoved(url))
+	}
+
+	@Test(arguments: [[5_000_000], [0, 5_000_000], [0, 8_000_000]])
+	func `Says the disk limit that the system uses`(limits: [Int]) throws {
+		let folder = DiskCacheFolder()
+		let sut = ImageCache(diskCache: folder.cache)
+
+		for limit in limits {
+			sut.diskLimit = limit
+		}
+
+		#expect(sut.diskLimit == folder.cache.diskCapacity)
+		#expect(try sut.diskLimit == max(#require(limits.last), 5 * 1024 * 1024))
 	}
 
 	@Test

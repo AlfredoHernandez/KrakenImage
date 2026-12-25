@@ -54,15 +54,19 @@ final class StoredResponses {
 		}
 	}
 
+	/// `URLCache` ignores a smaller capacity, except zero, and keeps the old one.
+	private static let smallestLimit = 5 * 1024 * 1024
+
 	let cache: URLCache?
-	/// In bytes. It has its own value because `URLCache` still gives the old capacity some time after a smaller one.
+	/// In bytes.
 	var limit: Int {
-		didSet {
+		get { cache?.diskCapacity ?? 0 }
+		set {
 			// With no capacity, `URLCache` stops reading its files but does not delete them.
-			if limit == 0 {
+			if newValue == 0 {
 				removeAll()
 			}
-			cache?.diskCapacity = limit
+			cache?.diskCapacity = newValue == 0 ? 0 : max(newValue, Self.smallestLimit)
 		}
 	}
 
@@ -78,7 +82,6 @@ final class StoredResponses {
 
 	init(cache: URLCache?) {
 		self.cache = cache
-		limit = cache?.diskCapacity ?? 0
 	}
 
 	func removeAll() {
