@@ -30,9 +30,9 @@ final class ImageStore {
 		imageOfAnySize(for: key).flatMap { key.request.isSatisfied(by: $0) ? $0 : nil }
 	}
 
-	/// The memory has only the largest image that loaded for each URL, because it also serves the smaller sizes.
+	/// The memory has only the largest image that loaded for each cache key, because it also serves the smaller sizes.
 	func imageOfAnySize(for key: ImageKey) -> DecodedImage? {
-		images.image(for: key.fullSize)
+		images.image(for: key.inMemory)
 	}
 
 	func loadImage(for key: ImageKey) async throws -> DecodedImage {
@@ -40,7 +40,7 @@ final class ImageStore {
 			return image
 		}
 		return try await loads.value(for: key) { [self] in
-			let load = RunningLoad(key: key.fullSize)
+			let load = RunningLoad(key: key.inMemory)
 			runningLoads.append(load)
 			defer { runningLoads.removeAll { $0 === load } }
 			let image = try await downloadImage(for: key)
@@ -52,20 +52,20 @@ final class ImageStore {
 	}
 
 	func removeImage(for key: ImageKey) {
-		let key = key.fullSize
-		for load in runningLoads where load.key == key {
+		let keyInMemory = key.inMemory
+		for load in runningLoads where load.key == keyInMemory {
 			load.isRemoved = true
 		}
-		images.removeImage(for: key)
-		loads.stopSharing { $0.fullSize == key }
-		downloads.stopSharing { $0 == key }
-		storedResponses.removeResponse(for: key)
+		images.removeImage(for: keyInMemory)
+		loads.stopSharing { $0.inMemory == keyInMemory }
+		downloads.stopSharing { $0.inMemory == keyInMemory }
+		storedResponses.removeResponse(for: key.fullSize)
 	}
 
 	private func insert(_ image: DecodedImage, for key: ImageKey) {
 		// Another load can have finished first with an image that also serves this request.
 		guard self.image(for: key) == nil else { return }
-		images.insert(image, for: key.fullSize)
+		images.insert(image, for: key.inMemory)
 	}
 
 	private func downloadImage(for key: ImageKey) async throws -> DecodedImage {

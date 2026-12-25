@@ -24,8 +24,9 @@ final class RemoteImageModel {
 	private var finishedLoad: FinishedLoad?
 	@ObservationIgnored private var latestLoadID = 0
 
-	/// Loading is every URL with no finished load and no cached image, so a cancelled load leaves no state behind and
-	/// the result of one URL never shows for another. A failure shows only for the loader that had it.
+	/// Loading is every URL with no finished load and no cached image, so a cancelled load leaves no state behind.
+	/// The image of another URL shows only when both have the same cache key and loader. A failure shows only for its own
+	/// URL and loader.
 	func state(for request: ImageRequest?, in pipeline: ImagePipeline) -> State {
 		guard let request else { return .empty }
 		if let error = failure(for: pipeline.key(for: request)) {
@@ -41,7 +42,7 @@ final class RemoteImageModel {
 		let shownImage = request.flatMap { bestImage(for: $0, in: pipeline) }
 		if let request, let shownImage {
 			// The cache can drop the image, so the model keeps it.
-			if self.shownImage(for: request.url) !== shownImage {
+			if self.shownImage(for: request, in: pipeline) !== shownImage {
 				finishedLoad = FinishedLoad(key: pipeline.key(for: request), result: .success(shownImage))
 			}
 			if request.isSatisfied(by: shownImage) {
@@ -70,16 +71,18 @@ final class RemoteImageModel {
 	}
 
 	private func bestImage(for request: ImageRequest, in pipeline: ImagePipeline) -> DecodedImage? {
-		let shownImage = shownImage(for: request.url)
+		let shownImage = shownImage(for: request, in: pipeline)
 		if let shownImage, request.isSatisfied(by: shownImage) {
 			return shownImage
 		}
 		return pipeline.cachedImage(for: request) ?? shownImage ?? pipeline.cachedImageOfAnySize(for: request)
 	}
 
-	private func shownImage(for url: URL?) -> DecodedImage? {
-		guard let finishedLoad, finishedLoad.key.request.url == url else { return nil }
-		return try? finishedLoad.result.get()
+	private func shownImage(for request: ImageRequest, in pipeline: ImagePipeline) -> DecodedImage? {
+		guard let finishedLoad, case let .success(image) = finishedLoad.result else { return nil }
+		let isSameImage = finishedLoad.key.request.url == request.url
+			|| finishedLoad.key.inMemory == pipeline.key(for: request).inMemory
+		return isSameImage ? image : nil
 	}
 
 	private func failure(for key: ImageKey) -> (any Error)? {

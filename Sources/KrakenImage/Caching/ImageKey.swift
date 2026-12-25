@@ -10,6 +10,11 @@ struct ImageKey: Hashable {
 		ImageKey(loader: loader, request: ImageRequest(url: request.url, targetSize: nil))
 	}
 
+	/// Do not use it to share a download: the signature of another URL can have expired.
+	var inMemory: ImageKey {
+		ImageKey(loader: loader, request: ImageRequest(url: loader.cacheKey(for: request.url), targetSize: nil))
+	}
+
 	static func == (lhs: ImageKey, rhs: ImageKey) -> Bool {
 		lhs.request == rhs.request && AnyHashable(lhs.loader) == AnyHashable(rhs.loader)
 	}

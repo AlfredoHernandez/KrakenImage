@@ -13,6 +13,18 @@ import Foundation
 public protocol ImageDataLoader: Hashable, Sendable {
 	/// Throws `CancellationError` when the calling task is cancelled.
 	func data(from url: URL) async throws -> Data
+
+	/// URLs with the same key share one image in memory, so an image with a new signature in its URL shows at once. By
+	/// default the key is the URL. Never remove a part that changes the image, such as its size.
+	///
+	/// The HTTP cache on disk does not use the key. Views call this often, so keep it fast.
+	func cacheKey(for url: URL) -> URL
+}
+
+public extension ImageDataLoader {
+	func cacheKey(for url: URL) -> URL {
+		url
+	}
 }
 
 public extension ImageDataLoader where Self: AnyObject {

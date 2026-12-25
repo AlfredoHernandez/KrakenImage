@@ -50,7 +50,8 @@ public final class ImageCache {
 	/// it removes only the image of this loader.
 	///
 	/// If the server redirects the URL, or your loader asks for another one or has its own `URLSession`, the old file stays
-	/// on disk until the next load. It can show again if the app quits before.
+	/// on disk until the next load. It can show again if the app quits before. The files of other URLs with the same
+	/// `cacheKey(for:)` also stay, and the image shows again if one of them loads.
 	public func removeImage(for url: URL, loader: some ImageDataLoader = URLSessionImageDataLoader()) {
 		store.removeImage(for: ImageKey(loader: loader, request: ImageRequest(url: url, targetSize: nil)))
 	}
