@@ -18,7 +18,7 @@ struct PhotoCardContent: View {
 		}
 		.multilineTextAlignment(.center)
 		.frame(maxWidth: Self.size.width)
-		.background(.indigo.opacity(0.15))
+		.background(.fill.quaternary)
 		.clipShape(.rect(cornerRadius: 16))
 	}
 
@@ -35,11 +35,11 @@ struct PhotoCardContent: View {
 		case let .success(image):
 			image.resizable().scaledToFit()
 
-		case let .failure(_, retry):
+		case let .failure(error, retry):
 			VStack(spacing: 12) {
-				Text("This photo did not load")
+				Text(error.localizedDescription)
 				Button("Reload", action: retry)
-					.buttonStyle(.borderedProminent)
+					.buttonStyle(.bordered)
 			}
 			.padding()
 

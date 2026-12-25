@@ -27,7 +27,7 @@ The package is now for SwiftUI only. This section compares it with the old UIKit
 - A privacy manifest for the App Store: the package collects no data.
 - Accessibility labels, and texts in English and Spanish.
 - Support for macOS, tvOS, watchOS and visionOS.
-- An example app for iPhone and iPad, and documentation for Xcode.
+- An example app for iPhone, iPad and Mac, with short lessons, and documentation for Xcode.
 
 ### Changed
 

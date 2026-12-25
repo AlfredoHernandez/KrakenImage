@@ -18,8 +18,8 @@ struct AvatarView: View {
 ```
 
 <p>
-	<img src="docs/images/photo-grid.jpg" width="240" alt="The Photo Grid screen of the example app, with rows of square photos">
-	<img src="docs/images/phases.jpg" width="240" alt="The Phases screen of the example app: a photo, and a message with a Reload button for one that did not load">
+	<img src="docs/images/prefetch.jpg" width="240" alt="The Prefetch lesson of the example app: a row of photos and the code that loads the next ones">
+	<img src="docs/images/animated-images.jpg" width="240" alt="The Animated Images lesson of the example app: a GIF of a sun over green hills and the line of code that shows it">
 </p>
 
 - Shows a spinner while the image loads and a button to try again if it fails, or your own views.
@@ -275,7 +275,7 @@ The others are `.image` and `.loading`. The cache keeps the sample image too, so
 
 ## Example app
 
-Open `Example/KrakenImageExample.xcodeproj` in Xcode and run it on an iPhone or iPad simulator. The [example's README](Example/README.md) says what each screen shows. Its photos, also in the screenshots above, come from [Lorem Picsum](https://picsum.photos), which takes them from [Unsplash](https://unsplash.com/license).
+Open `Example/KrakenImageExample.xcodeproj` in Xcode and run it on an iPhone or iPad simulator, or on your Mac. The [example's README](Example/README.md) says what each screen shows. Its photos, also in the screenshots above, come from [Lorem Picsum](https://picsum.photos), which takes them from [Unsplash](https://unsplash.com/license).
 
 ## More
 

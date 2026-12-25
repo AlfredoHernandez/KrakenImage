@@ -24,6 +24,8 @@ VoiceOver reads the label. Without one, the image is decorative and VoiceOver sk
 
 The load starts when the view appears and stops when it disappears. A new URL starts a new load. With no URL, nothing loads.
 
+In the detail of a `NavigationSplitView`, put your content inside a `NavigationStack`. Without it, on an iPhone, SwiftUI can cancel the load when the user opens a second item, and the image never arrives.
+
 ## Use less memory
 
 A photo of 4000 × 3000 pixels takes about 48 MB of memory. ``RemoteImage`` keeps only the pixels that it needs to cover its view on the display, so in a small view it takes much less.

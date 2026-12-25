@@ -8,7 +8,8 @@ import SwiftUI
 struct KrakenImageExampleApp: App {
 	var body: some Scene {
 		WindowGroup {
-			ExampleList()
+			LessonList()
 		}
+		.defaultSize(width: 960, height: 720)
 	}
 }

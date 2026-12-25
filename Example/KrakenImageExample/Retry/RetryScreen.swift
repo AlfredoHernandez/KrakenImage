@@ -8,20 +8,25 @@ import SwiftUI
 struct RetryScreen: View {
 	@State private var loader = FirstRequestFailsLoader()
 	private let photo = Photo.lake
-	private let viewSize = CGSize(width: 300, height: 200)
 
 	var body: some View {
-		List {
-			Section {
-				RemoteImage(url: photo.url(width: 1800, height: 1200), targetSize: viewSize, label: Text(photo.title))
-					.aspectRatio(viewSize, contentMode: .fit)
-					.frame(maxWidth: viewSize.width)
-					.frame(maxWidth: .infinity)
-					.imageDataLoader(loader)
-			} footer: {
-				Text("The first request asks for a photo that does not exist, so the server answers 404. The next one asks for the right photo.")
+		LessonPage(lesson: .retry, code: Self.code) {
+			RemoteImage(url: photo.url(width: 1200, height: 800), label: Text(photo.title))
+				.photoShape()
+				.imageDataLoader(loader)
+				.id(ObjectIdentifier(loader))
+			DemoNote("Here the first request always fails. Try again to see the photo.")
+		} controls: {
+			Button("Start Over") {
+				loader = FirstRequestFailsLoader()
 			}
+			.glassButton()
 		}
-		.navigationTitle("Retry")
 	}
+
+	private static let code = """
+	// The button to try again is built in.
+	RemoteImage(url: url, label: Text("Lake"))
+	    .aspectRatio(3 / 2, contentMode: .fit)
+	"""
 }
