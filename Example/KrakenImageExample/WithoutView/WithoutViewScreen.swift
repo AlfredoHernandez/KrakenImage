@@ -9,7 +9,8 @@ struct WithoutViewScreen: View {
 	@State private var loadCount = 0
 	@State private var image: CGImage?
 	@State private var message: String?
-	private let photo = Photo.canal
+	/// No other lesson loads this photo at this size with the default loader. The cache would give a larger one.
+	private let photo = Photo.mountains
 
 	var body: some View {
 		LessonPage(lesson: .withoutView, code: Self.code) {
@@ -29,9 +30,7 @@ struct WithoutViewScreen: View {
 					.accessibilityHidden(true)
 			}
 			if let message {
-				Text(message)
-					.font(.callout)
-					.foregroundStyle(.secondary)
+				DemoNote(message)
 			}
 		} controls: {
 			if let image {
@@ -71,7 +70,7 @@ struct WithoutViewScreen: View {
 
 	ShareLink(
 	    item: Image(decorative: image, scale: 1),
-	    preview: SharePreview("Boats on a canal")
+	    preview: SharePreview("Snowy mountains")
 	)
 	"""
 }

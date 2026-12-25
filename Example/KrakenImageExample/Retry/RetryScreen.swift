@@ -15,9 +15,7 @@ struct RetryScreen: View {
 				.photoShape()
 				.imageDataLoader(loader)
 				.id(ObjectIdentifier(loader))
-			Text("Here the first request always fails. Try again to see the photo.")
-				.font(.callout)
-				.foregroundStyle(.secondary)
+			DemoNote("Here the first request always fails. Try again to see the photo.")
 		} controls: {
 			Button("Start Over") {
 				loader = FirstRequestFailsLoader()

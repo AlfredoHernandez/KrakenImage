@@ -30,7 +30,7 @@ struct PhasesScreen: View {
 		LessonPage(lesson: .phases, code: Self.code) {
 			RemoteImage(
 				url: example.photo?.url(width: 1800, height: 1200),
-				targetSize: CGSize(width: 480, height: 320),
+				targetSize: PhotoCardContent.size,
 				label: example.photo.map { Text($0.title) },
 			) { phase in
 				PhotoCardContent(phase: phase)
@@ -41,9 +41,11 @@ struct PhasesScreen: View {
 	}
 
 	private static let code = """
-	let size = CGSize(width: 480, height: 320)
-
-	RemoteImage(url: url, targetSize: size) { phase in
+	RemoteImage(
+	    url: url,
+	    targetSize: CGSize(width: 300, height: 200),
+	    label: Text("Boats on a canal")
+	) { phase in
 	    switch phase {
 	    case .empty:
 	        Text("No photo yet")
@@ -52,8 +54,10 @@ struct PhasesScreen: View {
 	    case let .success(image):
 	        image.resizable().scaledToFit()
 	    case let .failure(error, retry):
-	        Text(error.localizedDescription)
-	        Button("Reload", action: retry)
+	        VStack {
+	            Text(error.localizedDescription)
+	            Button("Reload", action: retry)
+	        }
 	    @unknown default:
 	        EmptyView()
 	    }

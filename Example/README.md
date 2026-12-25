@@ -19,7 +19,7 @@ Open `KrakenImageExample.xcodeproj` in Xcode 26 or later, choose the `KrakenImag
 
 **Go further**
 
-- **Your Own Loader:** URLs with a signature that changes, and one image in the cache for all of them.
+- **Your Own Loader:** URLs with a signature that changes, and one image in memory for all of them.
 - **Load Without a View:** the image itself, to share it.
 - **Previews and Tests:** a loader that needs no network.
 

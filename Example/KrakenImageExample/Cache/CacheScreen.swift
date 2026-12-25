@@ -14,10 +14,7 @@ struct CacheScreen: View {
 			RemoteImage(url: url, label: Text(photo.title))
 				.photoShape()
 				.id(imageID)
-			Text("Show it again, and there is no spinner. Remove it or clear everything, and it downloads again.")
-				.font(.callout)
-				.foregroundStyle(.secondary)
-				.multilineTextAlignment(.center)
+			DemoNote("Show it again, and there is no spinner. Remove it or clear everything, and it downloads again.")
 		} controls: {
 			Button("Show Again", action: showAgain)
 				.glassButton()
@@ -46,8 +43,13 @@ struct CacheScreen: View {
 	}
 
 	private static let code = """
-	// Removes one image.
+	RemoteImage(url: url)
+	    .id(imageID)
+
+	// Removes one image. A new id makes the
+	// view load it again.
 	ImageCache.shared.removeImage(for: url)
+	imageID += 1
 
 	// Removes all of them.
 	ImageCache.shared.removeAll()

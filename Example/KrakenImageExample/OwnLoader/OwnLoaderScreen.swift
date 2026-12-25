@@ -16,10 +16,7 @@ struct OwnLoaderScreen: View {
 				.imageDataLoader(SignedImageDataLoader())
 			Text(verbatim: "…?signature=\(signature)")
 				.font(.callout.monospaced())
-			Text("The URL changes, but the photo stays, with no spinner and no new download.")
-				.font(.callout)
-				.foregroundStyle(.secondary)
-				.multilineTextAlignment(.center)
+			DemoNote("The URL changes, but the photo stays, with no spinner and no new download.")
 		} controls: {
 			Button("New Signature") {
 				signature += 1

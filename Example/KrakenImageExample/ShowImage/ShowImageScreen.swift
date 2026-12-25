@@ -15,9 +15,7 @@ struct ShowImageScreen: View {
 				.frame(width: 240, height: 240)
 				.background(.quaternary)
 				.clipShape(.rect(cornerRadius: 16))
-			Text(contentMode == .fit ? "Fit shows the whole photo." : "Fill covers the space and cuts the rest.")
-				.font(.callout)
-				.foregroundStyle(.secondary)
+			DemoNote(contentMode == .fit ? "Fit shows the whole photo." : "Fill covers the space and cuts the rest.")
 		} controls: {
 			GlassPicker("Content mode", selection: $contentMode, options: [(.fit, "Fit"), (.fill, "Fill")])
 		}

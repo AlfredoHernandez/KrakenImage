@@ -14,21 +14,21 @@ struct ImageSizeScreen: View {
 	var body: some View {
 		LessonPage(lesson: .imageSize, code: Self.code) {
 			LazyVGrid(columns: [GridItem(.adaptive(minimum: 240), spacing: 16)], spacing: 16) {
-				MemoryCard(title: "Size of the view", memory: memory(for: viewSize, scale: displayScale)) {
+				MemoryCard(title: "Size of the view", memory: "At least " + memory(for: viewSize, scale: displayScale)) {
 					RemoteImage(url: url, label: Text(photo.title))
 						.photoShape()
 						.onGeometryChange(for: CGSize.self) { $0.size } action: { viewSize = $0 }
 				}
-				MemoryCard(title: "Every pixel", memory: memory(for: photoSize)) {
+				MemoryCard(title: "Every pixel", memory: "About " + memory(for: photoSize)) {
 					RemoteImage(url: url, targetSize: .zero, label: Text(photo.title))
 						.photoShape()
 						// The cache would also give this large image to the other view.
 						.imageCacheDisabled()
 				}
 			}
-			Text("They look the same, but the second one needs much more memory.")
-				.font(.callout)
-				.foregroundStyle(.secondary)
+			DemoNote(
+				"They look the same, but the second one needs much more memory. The first one keeps some extra pixels, so a small change of size needs no new load.",
+			)
 		} controls: {
 			EmptyView()
 		}
@@ -69,7 +69,7 @@ private struct MemoryCard<Photo: View>: View {
 			photo
 			Text(title)
 				.font(.headline)
-			Text("About \(memory)")
+			Text(memory)
 				.monospacedDigit()
 				.foregroundStyle(.secondary)
 		}

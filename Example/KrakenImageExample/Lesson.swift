@@ -104,10 +104,10 @@ enum Lesson: String, CaseIterable, Identifiable {
 			"Images stay in memory and on disk, so they show at once the next time. You can remove one image, or all of them."
 
 		case .ownLoader:
-			"Write a loader to change how the data loads. This one is for URLs with a signature that changes: they all share one image in the cache."
+			"Write a loader to change how the data loads. This one is for URLs with a signature that changes: they all share one image in memory."
 
 		case .withoutView:
-			"Get the image itself, for example to share it or to show it in a widget. It uses the same cache as the views."
+			"Get the image itself, for example to share it. It uses the same cache as the views. A widget can use it too, but with a cache of its own."
 
 		case .previews:
 			"In previews and tests, use a loader that never touches the network. Choose the result that you want to see."

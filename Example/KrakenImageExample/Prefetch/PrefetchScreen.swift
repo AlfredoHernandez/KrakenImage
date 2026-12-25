@@ -13,10 +13,7 @@ struct PrefetchScreen: View {
 		LessonPage(lesson: .prefetch, code: Self.code) {
 			PhotoStrip(photos: Photo.samples, isPrefetching: isPrefetching)
 				.id(stripID)
-			Text("Scroll the photos with prefetch on. Then turn it off, start over and compare.")
-				.font(.callout)
-				.foregroundStyle(.secondary)
-				.multilineTextAlignment(.center)
+			DemoNote("Scroll the photos with prefetch on. Then turn it off, start over and compare.")
 		} controls: {
 			Toggle("Prefetch", isOn: $isPrefetching)
 				.toggleStyle(.switch)
@@ -48,9 +45,18 @@ struct PrefetchScreen: View {
 	        .onDisappear { shownIDs.remove(photo.id) }
 	    }
 	}
-	// The URLs after the last photo on screen,
-	// with the same size as the images.
+	// Use the same size as the images.
 	.prefetchImages(nextURLs, targetSize: size)
+
+	// The URLs after the last photo on screen.
+	var nextURLs: [URL] {
+	    guard let last = photos.lastIndex(where: {
+	        shownIDs.contains($0.id)
+	    }) else { return [] }
+	    return photos[(last + 1)...]
+	        .prefix(12)
+	        .compactMap(\\.url)
+	}
 	"""
 }
 

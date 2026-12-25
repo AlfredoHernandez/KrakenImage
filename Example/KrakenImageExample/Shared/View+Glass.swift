@@ -5,7 +5,6 @@
 import SwiftUI
 
 extension View {
-	/// Liquid Glass around a control that has none of its own, such as a picker or a toggle.
 	@ViewBuilder
 	func glassCapsule() -> some View {
 		if #available(iOS 26, macOS 26, *) {
@@ -33,7 +32,6 @@ extension View {
 		}
 	}
 
-	/// Floats the controls over the bottom of a scroll view, which scrolls under them.
 	@ViewBuilder
 	func floatingControls(@ViewBuilder _ controls: () -> some View) -> some View {
 		if #available(iOS 26, macOS 26, *) {
