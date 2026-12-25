@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+# Use only standard runners: they are free for a public repo. Labels that end in -large or -xlarge are paid.
+jobs:
+  test:
+    name: Test on macOS (Xcode ${{ matrix.xcode }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest Xcode with the Swift version that Package.swift needs.
+          - xcode: 26.0.1
+            runner: macos-26
+            path: /Applications/Xcode_26.0.1.app
+          - xcode: 27
+            runner: xcode-27
+            path: /Applications/Xcode.app
+    env:
+      DEVELOPER_DIR: ${{ matrix.path }}/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: swift --version
+      - run: swift test
+
+  build:
+    name: Build for ${{ matrix.platform }}
+    runs-on: xcode-27
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [iOS, tvOS, watchOS, visionOS]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Devices, not simulators: only the watchOS device build has a 32-bit Int.
+      - run: xcodebuild build -scheme KrakenImage -destination 'generic/platform=${{ matrix.platform }}'
