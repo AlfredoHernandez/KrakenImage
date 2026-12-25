@@ -4,7 +4,7 @@
 
 @MainActor
 final class ImagePrefetcher {
-	/// With HTTP/1.1, `URLSession` opens few connections to each host, 4 on iOS, so half of them stay free for the
+	/// With HTTP/1.1, `URLSession` opens up to 6 connections to each host by default, so most of them stay free for the
 	/// images that show.
 	private static let maximumRunningLoads = 2
 

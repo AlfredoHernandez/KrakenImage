@@ -4,7 +4,7 @@
 
 import SwiftUI
 
-/// The only way to make requests from a view, so an image that one view loads is in the cache for the others.
+/// Every view makes its requests with it, because one with another cache key loads the same image again.
 @MainActor
 struct ImageLoadingEnvironment: DynamicProperty {
 	@Environment(\.imageDataLoader) private var loader
