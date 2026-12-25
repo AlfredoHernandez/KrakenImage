@@ -236,7 +236,7 @@ struct RemoteImageTests {
 
 		loader.complete(with: ImageLoadingError.emptyData)
 
-		#expect(await sut.view.waitForAccessibilityElement(labeled: "Cat:image not loaded, try again"))
+		#expect(await sut.view.waitForAccessibilityElement(labeled: "Cat: image not loaded, try again"))
 	}
 
 	@Test(arguments: [1, 3] as [CGFloat])
