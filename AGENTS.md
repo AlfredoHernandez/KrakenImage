@@ -25,6 +25,8 @@ Open source Swift package that loads and shows web images in SwiftUI, with the `
   - `startWaiting` gives a `TestTask`. Use it instead of `Task`: a test that waits for `Task.value` hangs when the task never ends, instead of failing at its time limit.
   - `TaskExecutorSpy` counts the work that runs outside every actor. Tests with it need macOS 15 or later.
   - `HostedView` puts a SwiftUI view in a window that never shows, so its tasks and buttons work. `HostedScreen` adds values that the test can change. The tests that use them run only on macOS.
+- `Sources/KrakenImage/Documentation.docc/`: the DocC catalog. `KrakenImage.md` is its first page and groups every public symbol in topics, so add each new one there. The articles are `GettingStarted.md` and `CachingAndLoaders.md`. Links to the `View` modifiers start with `SwiftUICore/View/`.
+- `README.md`, `CHANGELOG.md` and `CONTRIBUTING.md`: for people who use the package or want to help, who do not have Atelier.
 - `Example/`: an iPhone and iPad app that uses the package from this folder, to try changes on a device. It is not part of the package. Xcode syncs its folder, so a new file needs no change in the project. Each screen has its own folder, and `Shared/` has the photos and `PreviewImageDataLoader`, so the previews of single screens need no network. The preview of `ExampleList` loads real photos when you open a screen in it. `RetryScreen` has no preview, because it sets its own loader. `Config.xcconfig` has the bundle ID, and an ignored `Local.xcconfig` can change it and set a team.
 
 ## Project commands
@@ -35,9 +37,10 @@ Run the commands from the repo root.
 - Build: `swift build`
   - It compiles only the macOS code. Before each PR, also build for iOS: `xcodebuild build -scheme KrakenImage -destination 'generic/platform=iOS'`. For the other platforms, change `iOS` to `tvOS`, `watchOS` or `visionOS`.
   - The example app: `xcodebuild build -project Example/KrakenImageExample.xcodeproj -scheme KrakenImageExample -destination 'generic/platform=iOS Simulator'`. Build it too when the public API changes.
+  - The documentation: `xcodebuild docbuild -scheme KrakenImage -destination 'generic/platform=iOS'`. Build it when the catalog or the public API changes. A link that does not resolve is a warning in its log.
 - Fast tests: `swift test`
 - Slow tests: none
-- Skip tests for: `README.md`, `AGENTS.md`, `LICENSE`, `.github/**`
+- Skip tests for: `README.md`, `AGENTS.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `LICENSE`, `docs/images/**`, `.github/**`
 - Format: `base="$(git merge-base main HEAD)" && { git diff --name-only -z --diff-filter=d "$base" -- '*.swift'; git ls-files -z --others --exclude-standard -- '*.swift'; } | xargs -0 ../../scripts/swift-format.sh`
   - It uses Atelier's script, so it works only when the repo is in Atelier's `repositories/`.
 - Tickets: plane, project KIMG
