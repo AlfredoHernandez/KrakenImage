@@ -8,7 +8,7 @@
 --wraparguments before-first 
 --wrapparameters before-first
 --ifdef no-indent
---header "//\n//  Copyright © {year} Jesús Alfredo Hernández Alarcón. All rights reserved.\n//"
+--header "//\n//  Copyright © {created.year} Jesús Alfredo Hernández Alarcón. All rights reserved.\n//"
 
 # Rules
 --disable enumNamespaces
