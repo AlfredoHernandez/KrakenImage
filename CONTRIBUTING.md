@@ -4,7 +4,7 @@ Bug reports, ideas and pull requests are welcome.
 
 ## Report a bug
 
-Open a [GitHub issue](https://github.com/AlfredoHernandez/KrakenImage/issues) and search first, because it may be there already. Say:
+For a security problem, read [Security](SECURITY.md) first. For any other bug, open a [GitHub issue](https://github.com/AlfredoHernandez/KrakenImage/issues) and search first, because it may be there already. Say:
 
 - what you did, what you expected and what happened instead;
 - the smallest code that shows the bug, and the image URL if it is public;

@@ -24,6 +24,7 @@ The package is now for SwiftUI only. This section compares it with the old UIKit
 - `SampleImageDataLoader`, for previews and tests of your views without the network.
 - `ImageLoadingError`, with the reason of a failure and a text for users in its `localizedDescription`.
 - A minor version can add cases to `RemoteImagePhase` and `ImageLoadingError`, so a `switch` that lists all of them also needs `@unknown default`.
+- A privacy manifest for the App Store: the package collects no data.
 - Accessibility labels, and texts in English and Spanish.
 - Support for macOS, tvOS, watchOS and visionOS.
 - An example app for iPhone and iPad, and documentation for Xcode.

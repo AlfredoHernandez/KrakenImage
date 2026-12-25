@@ -13,7 +13,7 @@ Open source Swift package that loads and shows web images in SwiftUI, with the `
 - `Sources/KrakenImage/Loading/`: the `ImageDataLoader` protocol, its `URLSession` implementation, `ImageDecoder`, which turns data into an image with ImageIO, and the errors that they throw. `ImageRequest` is what a view asks for: a URL and a target size in pixels. `ImagePipeline` joins a loader with a cache and is the way to load an image or to find a cached one. `ImagePrefetcher` loads a list of images through it, two at a time. `SampleImageDataLoader`, for the previews and tests of apps, draws its image in code and ships in release builds too.
 - `Sources/KrakenImage/Caching/`: the public `ImageCache` and its parts. `ImageStore` has the images in memory, only the largest one that loaded for each cache key of the loader, and the loads that run now, which `SharedTasks` shares between callers. To clear the cache, `ImageCache` replaces the store. `StoredResponses` decides when a download may use the HTTP cache, and removes from it what failed or was requested before a clear or a removal. Each key has the loader, so different loaders never share images.
 - `Sources/KrakenImage/RemoteImage/`: the `RemoteImage` view, its public phases, its default content and the modifiers that set the loader, turn off the cache and prefetch images. A view that loads images makes its requests with `ImageLoadingEnvironment`, so that all of them use the same cache keys. `RemoteImageModel` has the state of a load and does not import SwiftUI, so tests need no view. It loads again when `ConnectionMonitor` says that a lost connection returned. `ImageAnimator` plays the frames of an animated image, which `AnimationFrameDecoder` decodes one at a time from the data that `ImageAnimation` keeps.
-- `Sources/KrakenImage/Resources/`: the texts in English and Spanish. Use `Localizable.strings`, because `swift build` does not compile string catalogs. Each new text needs both languages.
+- `Sources/KrakenImage/Resources/`: the texts in English and Spanish. Use `Localizable.strings`, because `swift build` does not compile string catalogs. Each new text needs both languages. `PrivacyInfo.xcprivacy` is the privacy manifest: add there any API of Apple's "required reason" list that the code starts to use, such as `UserDefaults`.
 - `Sources/KrakenImage/Previews/`: previews, which use `SampleImageDataLoader`. Each file is inside `#if DEBUG`, so it does not ship in release builds.
 - No public type is called `KrakenImage`: it would hide the module's name, and an app with its own `RemoteImage` needs to write `KrakenImage.RemoteImage`.
 - `Tests/KrakenImageTests/`: Swift Testing tests, in the same folders as the sources.
@@ -28,7 +28,8 @@ Open source Swift package that loads and shows web images in SwiftUI, with the `
   - `HostedView` puts a SwiftUI view in a window that never shows, so its tasks and buttons work. `HostedScreen` adds values that the test can change. The tests that use them run only on macOS.
 - `Tests/KrakenImageTests/Fixtures/`: HEIC images for tests. Never encode HEIC in a test: `TestImage.storedHEIC` says why.
 - `Sources/KrakenImage/Documentation.docc/`: the DocC catalog. `KrakenImage.md` is its first page and groups every public symbol in topics, so add each new one there. The articles are `GettingStarted.md` and `CachingAndLoaders.md`. Links to the `View` modifiers start with `SwiftUICore/View/`.
-- `README.md`, `CHANGELOG.md` and `CONTRIBUTING.md`: for people who use the package or want to help, who do not have Atelier.
+- `.spi.yml`: tells the Swift Package Index to build and host the documentation.
+- `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md` and `SECURITY.md`: for people who use the package or want to help, who do not have Atelier.
 - `Example/`: an iPhone and iPad app that uses the package from this folder, to try changes on a device. It is not part of the package. Xcode syncs its folder, so a new file needs no change in the project. Each screen has its own folder, and `Shared/` has the photos. The previews of single screens use `SampleImageDataLoader`, so they need no network. The preview of `ExampleList` loads real photos when you open a screen in it. `RetryScreen` has no preview, because it sets its own loader. `Config.xcconfig` has the bundle ID, and an ignored `Local.xcconfig` can change it and set a team.
 
 ## Project commands
@@ -42,7 +43,7 @@ Run the commands from the repo root.
   - The documentation: `xcodebuild docbuild -scheme KrakenImage -destination 'generic/platform=iOS'`. Build it when the catalog or the public API changes. A link that does not resolve is a warning in its log.
 - Fast tests: `swift test`
 - Slow tests: none
-- Skip tests for: `README.md`, `AGENTS.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `LICENSE`, `docs/images/**`, `.github/**`
+- Skip tests for: `README.md`, `AGENTS.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `.spi.yml`, `LICENSE`, `docs/images/**`, `.github/**`
 - Format: `base="$(git merge-base main HEAD)" && { git diff --name-only -z --diff-filter=d "$base" -- '*.swift'; git ls-files -z --others --exclude-standard -- '*.swift'; } | xargs -0 ../../scripts/swift-format.sh`
   - It uses Atelier's script, so it works only when the repo is in Atelier's `repositories/`.
 - Tickets: plane, project KIMG
