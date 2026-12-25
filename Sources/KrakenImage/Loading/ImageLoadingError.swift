@@ -4,6 +4,12 @@
 
 import Foundation
 
+// The compiler finds this doc comment only before the `#if`, where SwiftFormat makes it a normal one.
+// swiftformat:disable:next docComments
+/// A minor version can add cases, so a `switch` that lists all of them also needs `@unknown default`.
+#if hasAttribute(nonexhaustive) // Swift 6.2.3 and later
+@nonexhaustive
+#endif
 public enum ImageLoadingError: Error, Equatable, Sendable {
 	/// The code is `.unknown` when the cause is not a `URLError`.
 	case connectionFailed(URLError.Code)

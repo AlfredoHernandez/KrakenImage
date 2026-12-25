@@ -14,7 +14,7 @@ The package is now for SwiftUI only. This section compares it with the old UIKit
 - One shared download for views that ask for the same image at the same time.
 - `prefetchImages(_:targetSize:)`, to load images before they show.
 - `ImageDataLoader`, its default `URLSessionImageDataLoader`, and `imageDataLoader(_:)`, to load the data your way.
-- `ImageLoadingError`, with the reason of a failure.
+- `ImageLoadingError`, with the reason of a failure. A minor version can add cases, so a `switch` that lists all of them also needs `@unknown default`.
 - Accessibility labels, and texts in English and Spanish.
 - Support for macOS, tvOS, watchOS and visionOS.
 - An example app for iPhone and iPad, and documentation for Xcode.
