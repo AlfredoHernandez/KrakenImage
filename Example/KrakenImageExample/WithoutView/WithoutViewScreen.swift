@@ -40,7 +40,7 @@ struct WithoutViewScreen: View {
 				Button("Load the Photo") {
 					loadCount += 1
 				}
-				.prominentGlassButton()
+				.glassButton()
 			}
 		}
 		.task(id: loadCount) {
@@ -56,7 +56,7 @@ struct WithoutViewScreen: View {
 			image = try await ImageCache.shared.image(from: url, targetPixelSize: CGSize(width: 600, height: 400))
 			message = nil
 		} catch is CancellationError {
-			message = nil
+			// A second tap already wrote the message of its own load.
 		} catch {
 			message = error.localizedDescription
 		}

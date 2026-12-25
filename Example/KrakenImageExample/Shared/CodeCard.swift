@@ -10,26 +10,34 @@ struct CodeCard: View {
 	@State private var isCopied = false
 
 	var body: some View {
-		ScrollView(.horizontal) {
-			Text(verbatim: code)
-				.font(.callout.monospaced())
-				.textSelection(.enabled)
-				.fixedSize()
-				.padding(20)
-				.padding(.trailing, 44)
+		VStack(spacing: 0) {
+			HStack {
+				Text("Swift")
+					.font(.footnote)
+					.foregroundStyle(.secondary)
+				Spacer()
+				Button(isCopied ? "Copied" : "Copy Code", systemImage: isCopied ? "checkmark" : "doc.on.doc", action: copy)
+					.labelStyle(.iconOnly)
+					.contentTransition(.symbolEffect(.replace))
+					.glassButton()
+					.buttonBorderShape(.circle)
+					.help("Copy Code")
+			}
+			.padding(.leading, 20)
+			.padding([.top, .trailing], 10)
+			ScrollView(.horizontal) {
+				Text(verbatim: code)
+					.font(.callout.monospaced())
+					.textSelection(.enabled)
+					.fixedSize()
+					.padding(.horizontal, 20)
+					.padding(.top, 8)
+					.padding(.bottom, 20)
+			}
+			.scrollIndicators(.hidden)
 		}
-		.scrollIndicators(.hidden)
 		.background(.fill.quaternary, in: .rect(cornerRadius: 20))
 		.clipShape(.rect(cornerRadius: 20))
-		.overlay(alignment: .topTrailing) {
-			Button(isCopied ? "Copied" : "Copy Code", systemImage: isCopied ? "checkmark" : "doc.on.doc", action: copy)
-				.labelStyle(.iconOnly)
-				.contentTransition(.symbolEffect(.replace))
-				.glassButton()
-				.buttonBorderShape(.circle)
-				.help("Copy Code")
-				.padding(10)
-		}
 		.task(id: copyCount) {
 			guard isCopied else { return }
 			try? await Task.sleep(for: .seconds(2))

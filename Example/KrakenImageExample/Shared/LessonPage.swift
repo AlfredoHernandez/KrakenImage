@@ -12,6 +12,14 @@ struct LessonPage<Demo: View, Controls: View>: View {
 	@ViewBuilder let controls: Controls
 
 	var body: some View {
+		if Controls.self == EmptyView.self {
+			page
+		} else {
+			page.floatingControls { controls }
+		}
+	}
+
+	private var page: some View {
 		ScrollView {
 			VStack(alignment: .leading, spacing: 24) {
 				Text(lesson.summary)
@@ -26,8 +34,13 @@ struct LessonPage<Demo: View, Controls: View>: View {
 			.padding(20)
 			.frame(maxWidth: .infinity)
 		}
-		.floatingControls { controls }
 		.navigationTitle(lesson.title)
+	}
+}
+
+extension LessonPage where Controls == EmptyView {
+	init(lesson: Lesson, code: String, @ViewBuilder demo: () -> Demo) {
+		self.init(lesson: lesson, code: code, demo: demo) { EmptyView() }
 	}
 }
 

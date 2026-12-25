@@ -30,10 +30,13 @@ struct LessonList: View {
 			.navigationTitle("KrakenImage")
 			.navigationSplitViewColumnWidth(min: 200, ideal: 230)
 		} detail: {
-			if let selection {
-				LessonScreen(lesson: selection)
-			} else {
-				ContentUnavailableView("Choose a Lesson", systemImage: "photo.on.rectangle")
+			// Without the stack, on an iPhone, SwiftUI cancels the tasks of the second lesson that opens, and its images never load.
+			NavigationStack {
+				if let selection {
+					LessonScreen(lesson: selection)
+				} else {
+					ContentUnavailableView("Choose a Lesson", systemImage: "photo.on.rectangle")
+				}
 			}
 		}
 		.onAppear {

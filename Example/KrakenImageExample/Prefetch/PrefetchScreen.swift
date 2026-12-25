@@ -28,7 +28,6 @@ struct PrefetchScreen: View {
 
 	private func startOver() {
 		ImageCache.shared.removeAll()
-		// The images that already show stay, so only a new strip loads them again.
 		stripID += 1
 	}
 

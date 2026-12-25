@@ -20,15 +20,7 @@ extension View {
 			buttonStyle(.glass)
 		} else {
 			buttonStyle(.bordered)
-		}
-	}
-
-	@ViewBuilder
-	func prominentGlassButton() -> some View {
-		if #available(iOS 26, macOS 26, *) {
-			buttonStyle(.glassProminent)
-		} else {
-			buttonStyle(.borderedProminent)
+				.background(.regularMaterial, in: .buttonBorder)
 		}
 	}
 
@@ -57,6 +49,8 @@ private struct FloatingControls<Controls: View>: View {
 			VStack(spacing: 12) { controls }
 		}
 		.controlSize(.large)
+		// Larger controls would cover most of a small screen.
+		.dynamicTypeSize(...DynamicTypeSize.accessibility1)
 		.padding(.horizontal, 20)
 		.padding(.vertical, 12)
 	}

@@ -35,11 +35,11 @@ struct PhotoCardContent: View {
 		case let .success(image):
 			image.resizable().scaledToFit()
 
-		case let .failure(_, retry):
+		case let .failure(error, retry):
 			VStack(spacing: 12) {
-				Text("This photo did not load")
+				Text(error.localizedDescription)
 				Button("Reload", action: retry)
-					.prominentGlassButton()
+					.buttonStyle(.bordered)
 			}
 			.padding()
 

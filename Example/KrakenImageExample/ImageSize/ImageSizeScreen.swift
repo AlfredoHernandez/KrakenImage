@@ -29,8 +29,6 @@ struct ImageSizeScreen: View {
 			DemoNote(
 				"They look the same, but the second one needs much more memory. The first one keeps some extra pixels, so a small change of size needs no new load.",
 			)
-		} controls: {
-			EmptyView()
 		}
 	}
 
