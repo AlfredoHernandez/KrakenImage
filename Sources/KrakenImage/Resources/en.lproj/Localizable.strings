@@ -9,3 +9,11 @@
 
 /* The same button, when the app says what the image shows, such as "Profile photo". */
 "%@: image not loaded, try again" = "%@: image not loaded, try again";
+
+/* Texts of ImageLoadingError, for an app that shows them. */
+"There is no internet connection." = "There is no internet connection.";
+"The server took too long to answer." = "The server took too long to answer.";
+"The connection to the server failed." = "The connection to the server failed.";
+"The server answered with the error %@." = "The server answered with the error %@.";
+"The server sent an empty image." = "The server sent an empty image.";
+"The image is damaged or has an unknown format." = "The image is damaged or has an unknown format.";
