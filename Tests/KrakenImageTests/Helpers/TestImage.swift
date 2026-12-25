@@ -54,6 +54,12 @@ enum TestImage {
 		return try encode(#require(context.makeImage()), properties: properties, type: type)
 	}
 
+	/// An image that `data` made once. On an Intel Mac, tests that encode HEIC in parallel can block each other forever.
+	static func storedHEIC(_ name: String) throws -> Data {
+		// Not a resource: the test target would get a `Bundle.module` that hides the one of the library.
+		try Data(contentsOf: URL(filePath: "../Fixtures/\(name).heic", relativeTo: URL(filePath: #filePath)))
+	}
+
 	/// The colors at the top left, top right, bottom left and bottom right, in that order.
 	static func quadrants(of image: CGImage) throws -> [Quadrant?] {
 		let context = try makeContext(width: image.width, height: image.height)

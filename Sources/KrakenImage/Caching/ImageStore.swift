@@ -9,7 +9,7 @@ import Foundation
 final class ImageStore {
 	private let images: any ImageMemoryCache
 	private let storedResponses: StoredResponses
-	private let downloads = SharedTasks<ImageKey, StoredResponses.Download>()
+	let downloads = SharedTasks<ImageKey, StoredResponses.Download>()
 	private let loads = SharedTasks<ImageKey, CGImage>()
 
 	init(images: any ImageMemoryCache, storedResponses: StoredResponses) {

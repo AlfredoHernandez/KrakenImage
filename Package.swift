@@ -17,7 +17,7 @@ let package = Package(
 	],
 	targets: [
 		.target(name: "KrakenImage", resources: [.process("Resources")]),
-		.testTarget(name: "KrakenImageTests", dependencies: ["KrakenImage"]),
+		.testTarget(name: "KrakenImageTests", dependencies: ["KrakenImage"], exclude: ["Fixtures"]),
 	],
 	swiftLanguageModes: [.v6],
 )

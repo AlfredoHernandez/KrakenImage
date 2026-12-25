@@ -25,6 +25,7 @@ Open source Swift package that loads and shows web images in SwiftUI, with the `
   - `startWaiting` gives a `TestTask`. Use it instead of `Task`: a test that waits for `Task.value` hangs when the task never ends, instead of failing at its time limit.
   - `TaskExecutorSpy` counts the work that runs outside every actor. Tests with it need macOS 15 or later.
   - `HostedView` puts a SwiftUI view in a window that never shows, so its tasks and buttons work. `HostedScreen` adds values that the test can change. The tests that use them run only on macOS.
+- `Tests/KrakenImageTests/Fixtures/`: HEIC images for tests. Never encode HEIC in a test: `TestImage.storedHEIC` says why.
 - `Sources/KrakenImage/Documentation.docc/`: the DocC catalog. `KrakenImage.md` is its first page and groups every public symbol in topics, so add each new one there. The articles are `GettingStarted.md` and `CachingAndLoaders.md`. Links to the `View` modifiers start with `SwiftUICore/View/`.
 - `README.md`, `CHANGELOG.md` and `CONTRIBUTING.md`: for people who use the package or want to help, who do not have Atelier.
 - `Example/`: an iPhone and iPad app that uses the package from this folder, to try changes on a device. It is not part of the package. Xcode syncs its folder, so a new file needs no change in the project. Each screen has its own folder, and `Shared/` has the photos and `PreviewImageDataLoader`, so the previews of single screens need no network. The preview of `ExampleList` loads real photos when you open a screen in it. `RetryScreen` has no preview, because it sets its own loader. `Config.xcconfig` has the bundle ID, and an ignored `Local.xcconfig` can change it and set a team.
@@ -45,4 +46,4 @@ Run the commands from the repo root.
   - It uses Atelier's script, so it works only when the repo is in Atelier's `repositories/`.
 - Tickets: plane, project KIMG
 - CI: github-actions
-  - `.github/workflows/ci.yml` runs on `main` and on each PR: the tests on macOS with Xcode 26.0.1 and Xcode 27, and a build for each other platform. The first PR of a new contributor waits until a maintainer approves the run.
+  - `.github/workflows/ci.yml` runs on `main` and on each PR: the tests on macOS with Xcode 26.0.1 and 26.6, and a build for each other platform. It has no Xcode 27, so run the checks with it on your Mac. The first PR of a new contributor waits until a maintainer approves the run.

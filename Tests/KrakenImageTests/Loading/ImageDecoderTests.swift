@@ -98,10 +98,13 @@ struct ImageDecoderTests {
 
 	@Test(arguments: [CGImagePropertyOrientation.up, .right], [73, 144])
 	func `Covers the target with a small image when the pixels are not square`(orientation: CGImagePropertyOrientation, dpiHeight: Int) async throws {
-		for type in [UTType.png, .jpeg, .heic] {
-			let dpi = CGSize(width: 72, height: dpiHeight)
-			let data = try TestImage.data(width: 1200, height: 800, orientation: orientation, dpi: dpi, type: type)
-
+		let dpi = CGSize(width: 72, height: dpiHeight)
+		let images = try [
+			TestImage.data(width: 1200, height: 800, orientation: orientation, dpi: dpi, type: .png),
+			TestImage.data(width: 1200, height: 800, orientation: orientation, dpi: dpi, type: .jpeg),
+			TestImage.storedHEIC("1200x800-orientation\(orientation.rawValue)-dpi72x\(dpiHeight)"),
+		]
+		for data in images {
 			let image = try await ImageDecoder.decode(data, covering: PixelSize(width: 100, height: 100))
 
 			#expect(min(image.width, image.height) >= 100)
@@ -136,7 +139,7 @@ struct ImageDecoderTests {
 
 	@Test
 	func `Delivers the full size when ImageIO cannot make a smaller image`() async throws {
-		let data = try TestImage.data(width: 546, height: 4, type: .heic)
+		let data = try TestImage.storedHEIC("546x4")
 
 		let image = try await ImageDecoder.decode(data, covering: PixelSize(width: 100, height: 1))
 

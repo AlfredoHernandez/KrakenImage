@@ -13,24 +13,19 @@ concurrency:
   cancel-in-progress: true
 
 # Use only standard runners: they are free for a public repo. Labels that end in -large or -xlarge are paid.
+# Intel, because GitHub has too few arm64 Macs and cancels jobs that wait for one. Xcode 27 is only on arm64.
 jobs:
   test:
     name: Test on macOS (Xcode ${{ matrix.xcode }})
-    runs-on: ${{ matrix.runner }}
+    runs-on: macos-26-intel
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        include:
-          # The oldest Xcode with the Swift version that Package.swift needs.
-          - xcode: 26.0.1
-            runner: macos-26
-            path: /Applications/Xcode_26.0.1.app
-          - xcode: 27
-            runner: xcode-27
-            path: /Applications/Xcode.app
+        # 26.0.1 is the oldest Xcode with the Swift version that Package.swift needs.
+        xcode: ['26.0.1', '26.6']
     env:
-      DEVELOPER_DIR: ${{ matrix.path }}/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -40,15 +35,30 @@ jobs:
 
   build:
     name: Build for ${{ matrix.platform }}
-    runs-on: xcode-27
+    runs-on: macos-26-intel
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        platform: [iOS, tvOS, watchOS, visionOS]
+        platform: [iOS, tvOS, watchOS]
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       # Devices, not simulators: only the watchOS device build has a 32-bit Int.
       - run: xcodebuild build -scheme KrakenImage -destination 'generic/platform=${{ matrix.platform }}'
+
+  build-visionos:
+    name: Build for visionOS
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # On an Intel Mac, xcodebuild has no visionOS destination, but the SDK is there.
+      - run: swift build --triple arm64-apple-xros1.0 --sdk "$(xcrun --sdk xros --show-sdk-path)"

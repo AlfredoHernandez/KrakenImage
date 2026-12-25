@@ -8,17 +8,17 @@ import Foundation
 @MainActor
 final class SharedTasks<Key: Hashable & Sendable, Value: Sendable> {
 	@MainActor
-	private final class SharedTask {
+	final class SharedTask {
 		let key: Key
-		var task: Task<Void, Never>?
-		var waiters = [UUID: CheckedContinuation<Value, any Error>]()
+		fileprivate(set) var task: Task<Void, Never>?
+		fileprivate(set) var waiters = [UUID: CheckedContinuation<Value, any Error>]()
 
 		init(key: Key) {
 			self.key = key
 		}
 	}
 
-	private var running = [Key: SharedTask]()
+	private(set) var running = [Key: SharedTask]()
 
 	/// Throws `CancellationError` as soon as the calling task is cancelled.
 	func value(for key: Key, operation: @escaping @MainActor () async throws -> Value) async throws -> Value {

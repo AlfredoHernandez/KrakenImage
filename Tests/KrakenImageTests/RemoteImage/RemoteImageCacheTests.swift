@@ -82,10 +82,15 @@ struct RemoteImageCacheTests {
 	func `A new target size during the first load keeps the download`() async throws {
 		let (sut, loader, phases) = makeSUT(targetSize: CGSize(width: 10, height: 10))
 		try #require(await loader.wait(for: .started(url)))
-		try #require(await phases.wait(for: .loading))
+		let download = try #require(sut.screen.cache.store.downloads.running.values.first)
+		let firstWaiters = Set(download.waiters.keys)
 
 		sut.screen.targetSize = CGSize(width: 20, height: 20)
-		try #require(await phases.wait(for: .loading))
+		// No event says when the new load joins the download. If the download ends first, that load starts another.
+		while firstWaiters.isSuperset(of: download.waiters.keys), loader.requestedURLs.count == 1, !Task.isCancelled {
+			await Task.yield()
+		}
+		try #require(loader.requestedURLs == [url])
 		try loader.complete(with: TestImage.data(width: 400, height: 200))
 
 		#expect(await phases.waitForImage(of: CGSize(width: 40, height: 20)))
