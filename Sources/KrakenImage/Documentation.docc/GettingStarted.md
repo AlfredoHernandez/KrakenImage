@@ -50,12 +50,16 @@ RemoteImage(url: url, label: Text("Book cover")) { phase in
 		image.resizable().scaledToFit()
 	case let .failure(error, retry):
 		VStack {
-			Text(error is ImageLoadingError ? "The cover did not load" : "Something went wrong")
+			Text(error.localizedDescription)
 			Button("Reload", action: retry)
 		}
+	@unknown default:
+		EmptyView()
 	}
 }
 ```
+
+A minor version can add phases, and `@unknown default` is for those. ``ImageLoadingError`` has texts for users in English and Spanish. If your own loader throws its own errors, make them conform to `LocalizedError`.
 
 ## Next steps
 

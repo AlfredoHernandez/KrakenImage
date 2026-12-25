@@ -4,6 +4,11 @@
 
 import SwiftUI
 
+// swiftformat:disable:next docComments
+/// A minor version can add cases, so a `switch` that lists all of them also needs `@unknown default`.
+#if hasAttribute(nonexhaustive) // Swift 6.2.3 and later
+@nonexhaustive
+#endif
 public enum RemoteImagePhase: Sendable {
 	/// There is no URL to load.
 	case empty
