@@ -30,7 +30,7 @@ struct AvatarView: View {
 - Works with VoiceOver, Voice Control and Reduce Motion. Its texts are in English and Spanish.
 - Has no dependencies.
 
-An animated image shows only its first frame.
+An animated image shows only its first frame. Widgets are not supported, because they do not wait for an image to load.
 
 ## Requirements
 
@@ -90,6 +90,8 @@ An image that is in memory shows at once, without the spinner.
 
 - **In memory:** the decoded images, up to a sixteenth of the memory of the device and never more than 256 MB. They do not follow the HTTP expiry, so give an image that changes a new URL.
 - **On disk:** the downloaded data, up to 200 MB, for as long as the HTTP cache headers say. Images larger than 10 MB are not stored on disk.
+
+These limits can change in any version.
 
 To clear both, for example when the user signs out, call `ImageCache.shared.removeAll()`. It does not refresh the images on screen. For a button that clears the cache and loads them again, also give their view a new `id`:
 
