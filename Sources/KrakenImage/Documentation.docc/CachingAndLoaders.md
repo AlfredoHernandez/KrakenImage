@@ -102,4 +102,14 @@ The cache compares loaders:
 - Different loaders never share them. A different loader also restarts the loads that have not finished, and tries the failed ones again. The images that already show stay, until their view gets a new identity.
 - A class or an actor is equal only to itself. Keep one instance, such as in a `@State` property: a new one in each `body` finds nothing in the cache.
 
+If the URL of an image changes but the image does not, such as with a signature that expires, write ``ImageDataLoader/cacheKey(for:)`` too. URLs with the same key share one image in memory:
+
+```swift
+func cacheKey(for url: URL) -> URL {
+	guard var components = URLComponents(url: url, resolvingAgainstBaseURL: true) else { return url }
+	components.queryItems?.removeAll { ["signature", "expires"].contains($0.name) }
+	return components.url ?? url
+}
+```
+
 If your loader has its own `URLSession`, that session decides what it stores, and ``ImageCache`` does not clear it.

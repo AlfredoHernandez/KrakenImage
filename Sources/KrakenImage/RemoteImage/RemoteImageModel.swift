@@ -41,7 +41,7 @@ final class RemoteImageModel {
 		let shownImage = request.flatMap { bestImage(for: $0, in: pipeline) }
 		if let request, let shownImage {
 			// The cache can drop the image, so the model keeps it.
-			if self.shownImage(for: request.url) !== shownImage {
+			if self.shownImage(for: request, in: pipeline) !== shownImage {
 				finishedLoad = FinishedLoad(key: pipeline.key(for: request), result: .success(shownImage))
 			}
 			if request.isSatisfied(by: shownImage) {
@@ -70,16 +70,19 @@ final class RemoteImageModel {
 	}
 
 	private func bestImage(for request: ImageRequest, in pipeline: ImagePipeline) -> DecodedImage? {
-		let shownImage = shownImage(for: request.url)
+		let shownImage = shownImage(for: request, in: pipeline)
 		if let shownImage, request.isSatisfied(by: shownImage) {
 			return shownImage
 		}
 		return pipeline.cachedImage(for: request) ?? shownImage ?? pipeline.cachedImageOfAnySize(for: request)
 	}
 
-	private func shownImage(for url: URL?) -> DecodedImage? {
-		guard let finishedLoad, finishedLoad.key.request.url == url else { return nil }
-		return try? finishedLoad.result.get()
+	private func shownImage(for request: ImageRequest, in pipeline: ImagePipeline) -> DecodedImage? {
+		guard let finishedLoad, case let .success(image) = finishedLoad.result else { return nil }
+		let shownURL = finishedLoad.key.request.url
+		let isSameImage = shownURL == request.url
+			|| pipeline.loader.cacheKey(for: shownURL) == pipeline.loader.cacheKey(for: request.url)
+		return isSameImage ? image : nil
 	}
 
 	private func failure(for key: ImageKey) -> (any Error)? {

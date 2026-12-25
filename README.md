@@ -218,6 +218,28 @@ ProfileView()
 - **Redirects:** `URLSession` does not send the authorization header again after a redirect.
 - **Cache:** your loader gets the cache in memory and the shared downloads. The cache on disk belongs to the default loader, `URLSessionImageDataLoader()`. This example turns off the HTTP cache of its session, because `ImageCache` does not clear it.
 
+### Signed URLs
+
+Some servers sign their URLs, so the URL of one image changes all the time. Give those URLs one cache key, and an image in memory shows at once with each new signature:
+
+```swift
+struct SignedImageDataLoader: ImageDataLoader {
+	private let loader = URLSessionImageDataLoader()
+
+	func data(from url: URL) async throws -> Data {
+		try await loader.data(from: url)
+	}
+
+	func cacheKey(for url: URL) -> URL {
+		guard var components = URLComponents(url: url, resolvingAgainstBaseURL: true) else { return url }
+		components.queryItems?.removeAll { ["signature", "expires"].contains($0.name) }
+		return components.url ?? url
+	}
+}
+```
+
+Remove only the names that your server uses for the signature, and keep each part that changes the image, such as its size. The cache on disk still uses the whole URL.
+
 ## Example app
 
 Open `Example/KrakenImageExample.xcodeproj` in Xcode and run it on an iPhone or iPad simulator. The [example's README](Example/README.md) says what each screen shows. Its photos, also in the screenshots above, come from [Lorem Picsum](https://picsum.photos), which takes them from [Unsplash](https://unsplash.com/license).
