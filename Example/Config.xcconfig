@@ -1,0 +1,4 @@
+PRODUCT_BUNDLE_IDENTIFIER = dev.krakenimage.example
+
+// Git ignores this file. It is last, so its values win.
+#include? "Local.xcconfig"
