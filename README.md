@@ -30,7 +30,7 @@ struct AvatarView: View {
 - Works with VoiceOver, Voice Control and Reduce Motion. Its texts are in English and Spanish.
 - Has no dependencies.
 
-An animated image shows only its first frame. Widgets are not supported, because they do not wait for an image to load.
+An animated image shows only its first frame. A widget cannot use `RemoteImage`, because its views do not wait for an image: [load the image without a view](#load-an-image-without-a-view) there.
 
 ## Requirements
 
@@ -156,6 +156,18 @@ struct PhotoGrid: View {
 ```
 
 It loads the first URLs first, only a few at a time, so that the images on screen do not wait. When the URLs change, it stops the loads of the ones that are no longer there, and when the view disappears, all of them. An image that already shows its spinner keeps its load. Without the cache it does nothing.
+
+## Load an image without a view
+
+`ImageCache.shared` also gives you the image itself, such as for a widget or to share it:
+
+```swift
+let cover = try await ImageCache.shared.image(from: url, targetPixelSize: CGSize(width: 480, height: 480))
+```
+
+The size is in pixels, and the image covers it, so it can be larger. If your views use your own loader, give it here too.
+
+In a widget, load the image while you make the timeline, keep it in the entry and show it with `Image(decorative: cover, scale: 1).resizable()`. Widgets have little memory, so always give a size there, and the same one for each size of the widget.
 
 ## Use your own loader
 
