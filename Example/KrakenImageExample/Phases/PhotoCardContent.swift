@@ -11,11 +11,15 @@ struct PhotoCardContent: View {
 	let phase: RemoteImagePhase
 
 	var body: some View {
-		content
-			.frame(width: Self.size.width)
-			.frame(minHeight: Self.size.height)
-			.background(.indigo.opacity(0.15))
-			.clipShape(.rect(cornerRadius: 16))
+		ZStack {
+			// Keeps the shape of the photo, but lets large text make the card taller.
+			Color.clear.aspectRatio(Self.size, contentMode: .fit)
+			content
+		}
+		.multilineTextAlignment(.center)
+		.frame(maxWidth: Self.size.width)
+		.background(.indigo.opacity(0.15))
+		.clipShape(.rect(cornerRadius: 16))
 	}
 
 	@ViewBuilder
@@ -37,7 +41,6 @@ struct PhotoCardContent: View {
 				Button("Reload", action: retry)
 					.buttonStyle(.borderedProminent)
 			}
-			.multilineTextAlignment(.center)
 			.padding()
 		}
 	}

@@ -14,7 +14,8 @@ struct RetryScreen: View {
 		List {
 			Section {
 				RemoteImage(url: photo.url(width: 1800, height: 1200), targetSize: viewSize, label: Text(photo.title))
-					.frame(width: viewSize.width, height: viewSize.height)
+					.aspectRatio(viewSize, contentMode: .fit)
+					.frame(maxWidth: viewSize.width)
 					.frame(maxWidth: .infinity)
 					.imageDataLoader(loader)
 			} footer: {

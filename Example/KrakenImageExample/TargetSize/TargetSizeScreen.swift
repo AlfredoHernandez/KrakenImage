@@ -15,7 +15,8 @@ struct TargetSizeScreen: View {
 		List {
 			Section {
 				RemoteImage(url: url, label: Text(photo.title))
-					.frame(width: viewSize.width, height: viewSize.height)
+					.aspectRatio(viewSize, contentMode: .fit)
+					.frame(maxWidth: viewSize.width)
 					.frame(maxWidth: .infinity)
 					// The cache would also give this large image to the view with a target size.
 					.imageCacheDisabled()
@@ -26,7 +27,8 @@ struct TargetSizeScreen: View {
 			}
 			Section {
 				RemoteImage(url: url, targetSize: viewSize, label: Text(photo.title))
-					.frame(width: viewSize.width, height: viewSize.height)
+					.aspectRatio(viewSize, contentMode: .fit)
+					.frame(maxWidth: viewSize.width)
 					.frame(maxWidth: .infinity)
 			} header: {
 				Text("With a target size")
