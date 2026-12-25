@@ -26,7 +26,7 @@ The load starts when the view appears and stops when it disappears. A new URL st
 
 ## Use less memory
 
-Without a target size, an image keeps all its pixels. A photo of 4000 × 3000 pixels takes about 48 MB of memory, also in a small view. Give the size in points at which the image shows:
+Without a target size, an image keeps all its pixels, up to 50 million. A photo of 4000 × 3000 pixels takes about 48 MB of memory, also in a small view. Give the size in points at which the image shows:
 
 ```swift
 RemoteImage(url: url, targetSize: CGSize(width: 120, height: 180), contentMode: .fill)

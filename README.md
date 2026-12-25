@@ -67,6 +67,8 @@ RemoteImage(url: url, targetSize: CGSize(width: 80, height: 80), contentMode: .f
 
 The image keeps only the pixels that it needs to cover that size on the display, with its aspect ratio. It never gets larger than the original. Without a target size, it keeps all its pixels.
 
+To protect the memory from huge images, one with more than 50 million pixels gets smaller, and one with more than 200 million, or a GIF with more than 50 million, does not load. These limits can change in any version.
+
 To use your own views, switch over the phase:
 
 ```swift

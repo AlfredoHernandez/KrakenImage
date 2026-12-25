@@ -11,7 +11,7 @@ import SwiftUI
 /// Give it a frame or an aspect ratio, because its size can change when the image arrives.
 ///
 /// A target size, in points, saves memory: the image keeps only the pixels that cover that size on the display. Set it
-/// for images that you do not control, because a huge one can use gigabytes at full size.
+/// for images that you do not control, because a huge one can use hundreds of megabytes at full size.
 ///
 /// - A side that is not positive and finite means full size, so `.zero` before layout loads the full image.
 /// - A new target size during the first load keeps the download but decodes again, or does both again without a cache, so
@@ -81,7 +81,7 @@ public struct RemoteImage<Content: View>: View {
 public extension RemoteImage where Content == DefaultRemoteImageContent {
 	/// - Parameters:
 	///   - url: Nil loads nothing and shows only the background of the spinner.
-	///   - targetSize: The size in points at which the image shows. Nil keeps every pixel.
+	///   - targetSize: The size in points at which the image shows. Nil keeps every pixel, up to 50 million.
 	///   - contentMode: `.fit` shows the whole image. `.fill` covers the space of the view and cuts what does not fit.
 	///   - label: The accessibility label of the image. The button to try again also says it.
 	init(url: URL?, targetSize: CGSize? = nil, contentMode: ContentMode = .fit, label: Text? = nil) {

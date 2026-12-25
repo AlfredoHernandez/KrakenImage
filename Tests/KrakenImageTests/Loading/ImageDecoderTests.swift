@@ -147,6 +147,68 @@ struct ImageDecoderTests {
 		#expect(image.height == 4)
 	}
 
+	@Test(arguments: [nil, PixelSize(width: 1000, height: 100)])
+	func `Shrinks an image that would have more decoded pixels than the limit`(target: PixelSize?) async throws {
+		let data = try TestImage.data(width: 1200, height: 800)
+
+		let image = try await ImageDecoder.decode(data, covering: target, limits: PixelLimits(decoded: 240_000))
+
+		#expect(image.width == 600)
+		#expect(image.height == 400)
+	}
+
+	@Test
+	func `Covers a small target when the image has more pixels than the decoded limit`() async throws {
+		let data = try TestImage.data(width: 1200, height: 800)
+
+		let image = try await ImageDecoder.decode(data, covering: PixelSize(width: 300, height: 200), limits: PixelLimits(decoded: 240_000))
+
+		#expect(image.width == 300)
+		#expect(image.height == 200)
+	}
+
+	@Test(arguments: [nil, PixelSize(width: 1000, height: 1000)])
+	func `Counts the pixels that ImageIO adds to an image whose pixels are not square`(target: PixelSize?) async throws {
+		let data = try TestImage.data(width: 100, height: 1000, dpi: CGSize(width: 72, height: 720), type: .png)
+		let unlimited = try await ImageDecoder.decode(data)
+		try #require(unlimited.width == 1000)
+
+		let image = try await ImageDecoder.decode(data, covering: target, limits: PixelLimits(decoded: 250_000))
+
+		#expect(image.width == 500)
+		#expect(image.height == 500)
+	}
+
+	@Test
+	func `Limits the pixels of an image that does not say its size`() async throws {
+		let data = try TestImage.pdf(width: 1000, height: 1000)
+
+		let image = try await ImageDecoder.decode(data, limits: PixelLimits(decoded: 250_000))
+
+		#expect(image.width == 500)
+		#expect(image.height == 500)
+	}
+
+	@Test
+	func `Throws too many pixels for a GIF with a lower limit`() async throws {
+		let limits = PixelLimits(stored: 800, storedInGIF: 799)
+
+		await #expect(throws: ImageLoadingError.tooManyPixels) {
+			try await ImageDecoder.decode(TestImage.data(width: 40, height: 20, type: .gif), limits: limits)
+		}
+		#expect(try await ImageDecoder.decode(TestImage.data(width: 40, height: 20, type: .png), limits: limits).width == 40)
+	}
+
+	@Test(arguments: [nil, PixelSize(width: 10, height: 10)])
+	func `Throws too many pixels when the stored image has more than the limit`(target: PixelSize?) async throws {
+		let data = try TestImage.data(width: 40, height: 20)
+
+		await #expect(throws: ImageLoadingError.tooManyPixels) {
+			try await ImageDecoder.decode(data, covering: target, limits: PixelLimits(stored: 799))
+		}
+		#expect(try await ImageDecoder.decode(data, limits: PixelLimits(stored: 800)).width == 40)
+	}
+
 	@Test
 	@available(macOS 15, iOS 18, tvOS 18, watchOS 11, visionOS 2, *)
 	@MainActor

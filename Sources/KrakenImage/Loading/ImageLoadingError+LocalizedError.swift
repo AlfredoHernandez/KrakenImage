@@ -22,6 +22,7 @@ extension ImageLoadingError: LocalizedError {
 		case let .unexpectedStatusCode(code): "The server answered with the error \(String(code))."
 		case .emptyData: "The server sent an empty image."
 		case .invalidImageData: "The image is damaged or has an unknown format."
+		case .tooManyPixels: "The image is too large."
 		}
 	}
 }

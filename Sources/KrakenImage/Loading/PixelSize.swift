@@ -8,6 +8,11 @@ struct PixelSize: Hashable {
 	let width: Int
 	let height: Int
 
+	/// Not an `Int`, because the sides that a damaged image says it has can overflow it.
+	var pixelCount: Double {
+		Double(width) * Double(height)
+	}
+
 	func isCovered(by image: CGImage) -> Bool {
 		image.width >= width && image.height >= height
 	}
