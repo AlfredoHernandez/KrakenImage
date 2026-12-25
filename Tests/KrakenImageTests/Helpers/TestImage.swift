@@ -54,6 +54,34 @@ enum TestImage {
 		return try encode(#require(context.makeImage()), properties: properties, type: type)
 	}
 
+	/// Each frame has one color. Without a play count, the file does not say it.
+	static func animatedData(
+		_ colors: [Quadrant],
+		width: Int = 40,
+		height: Int = 20,
+		delays: [Double],
+		playCount: Int? = 0,
+		type: UTType = .gif,
+	) throws -> Data {
+		let data = NSMutableData()
+		let destination = try #require(CGImageDestinationCreateWithData(data, type.identifier as CFString, colors.count, nil))
+		let isGIF = type == .gif
+		let dictionary = isGIF ? kCGImagePropertyGIFDictionary : kCGImagePropertyPNGDictionary
+		if let playCount {
+			let key = isGIF ? kCGImagePropertyGIFLoopCount : kCGImagePropertyAPNGLoopCount
+			CGImageDestinationSetProperties(destination, [dictionary: [key: playCount]] as CFDictionary)
+		}
+		for (color, delay) in zip(colors, delays) {
+			let context = try makeContext(width: width, height: height)
+			try context.setFillColor(#require(CGColor(colorSpace: colorSpace(), components: color.components)))
+			context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+			let key = isGIF ? kCGImagePropertyGIFDelayTime : kCGImagePropertyAPNGDelayTime
+			try CGImageDestinationAddImage(destination, #require(context.makeImage()), [dictionary: [key: delay]] as CFDictionary)
+		}
+		try #require(CGImageDestinationFinalize(destination))
+		return data as Data
+	}
+
 	/// An image that `data` made once. On an Intel Mac, tests that encode HEIC in parallel can block each other forever.
 	static func storedHEIC(_ name: String) throws -> Data {
 		// Not a resource: the test target would get a `Bundle.module` that hides the one of the library.

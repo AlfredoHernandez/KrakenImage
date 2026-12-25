@@ -52,6 +52,10 @@ final class PhaseRecorder {
 		image.map { NSHostingController(rootView: $0).view.fittingSize }
 	}
 
+	var shownImage: CGImage? {
+		image.flatMap { ImageRenderer(content: $0).cgImage }
+	}
+
 	func waitForImage(of size: CGSize) async -> Bool {
 		for await name in names where name == .success {
 			if imageSize == size {

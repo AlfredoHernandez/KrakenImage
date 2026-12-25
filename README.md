@@ -27,10 +27,11 @@ struct AvatarView: View {
 - Keeps images in memory and on disk. Views that ask for the same image share one download.
 - Loads the next images of a list before the user scrolls to them.
 - Lets you replace the code that loads the data.
+- Plays animated images, such as GIFs, one frame at a time, so it does not keep all of them in memory.
 - Works with VoiceOver, Voice Control and Reduce Motion. Its texts are in English and Spanish.
 - Has no dependencies.
 
-An animated image shows only its first frame. A widget cannot use `RemoteImage`, because its views do not wait for an image: [load the image without a view](#load-an-image-without-a-view) there.
+A widget cannot use `RemoteImage`, because its views do not wait for an image: [load the image without a view](#load-an-image-without-a-view) there.
 
 ## Requirements
 
@@ -86,6 +87,17 @@ RemoteImage(url: url, targetSize: CGSize(width: 80, height: 80), label: Text("Pr
 Your own views can show the image at any size, so without a target size it keeps all its pixels.
 
 A minor version can add phases, and `@unknown default` is for those. To tell the user why an image did not load, show the `localizedDescription` of the error. If your own loader throws its own errors, make them conform to `LocalizedError`.
+
+## Animated images
+
+GIF, APNG, animated WebP and animated HEIC images play on their own while they are on screen. With your own views, `.success` gives each new frame, so you write nothing more. To show only the first frame:
+
+```swift
+RemoteImage(url: url)
+	.imageAnimationDisabled()
+```
+
+The first frame also shows alone when the user turns on Reduce Motion or turns off Animated Images, and for images with more than 10 million pixels in each frame. `ImageCache.image(from:)` gives the first frame.
 
 ## Accessibility
 

@@ -51,7 +51,7 @@ public final class ImageCache {
 	///
 	/// The image keeps only the pixels that it needs to cover the target size, which is in pixels and not in points. It
 	/// can be larger, if the cache already has a larger one. Nil, or a side that is not positive and finite, gives the
-	/// full size.
+	/// full size. An animated image gives its first frame.
 	///
 	/// - Throws: `ImageLoadingError`, `CancellationError` when the calling task is cancelled, or what your loader throws.
 	public func image(
