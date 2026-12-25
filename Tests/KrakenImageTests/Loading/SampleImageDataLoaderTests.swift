@@ -29,8 +29,14 @@ struct SampleImageDataLoaderTests {
 
 	@Test
 	func `Loads until the task is cancelled`() async throws {
-		let load = await startWaiting { [url] in try await SampleImageDataLoader.loading.data(from: url) }
+		var hasEnded = false
+		let load = await startWaiting { [url] in
+			defer { hasEnded = true }
+			return try await SampleImageDataLoader.loading.data(from: url)
+		}
 
+		_ = try await SampleImageDataLoader.image.data(from: url)
+		#expect(!hasEnded)
 		load.cancel()
 
 		await #expect(throws: CancellationError.self) { try await load.value }

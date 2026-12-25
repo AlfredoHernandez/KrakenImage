@@ -271,7 +271,7 @@ Remove only the names that your server uses for the signature, and keep each par
 }
 ```
 
-The others are `.image` and `.loading`.
+The others are `.image` and `.loading`. The cache keeps the sample image too, so a test that needs the loading phase needs its own URL, or `.imageCacheDisabled()`.
 
 ## Example app
 
