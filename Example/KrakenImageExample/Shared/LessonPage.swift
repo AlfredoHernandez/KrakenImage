@@ -31,7 +31,8 @@ struct LessonPage<Demo: View, Controls: View>: View {
 				CodeCard(code: code)
 			}
 			.frame(maxWidth: 640)
-			.padding(20)
+			.padding(.vertical, 20)
+			.scenePadding(.horizontal)
 			.frame(maxWidth: .infinity)
 		}
 		.navigationTitle(lesson.title)
