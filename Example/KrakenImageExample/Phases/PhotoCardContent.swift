@@ -42,6 +42,9 @@ struct PhotoCardContent: View {
 					.buttonStyle(.borderedProminent)
 			}
 			.padding()
+
+		@unknown default:
+			EmptyView()
 		}
 	}
 }
