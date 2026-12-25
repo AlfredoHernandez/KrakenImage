@@ -60,11 +60,20 @@ public struct DefaultRemoteImageContent: View {
 
 	private var retryLabel: some View {
 		ViewThatFits {
-			Label { retryTitle } icon: { retryIcon }
+			// Not a Label, because a List tints its icon and makes it wider.
+			HStack { retryIconAndTitle }
+				.padding(8)
+			VStack { retryIconAndTitle }
 				.padding(8)
 			retryIcon
 			retryIcon.resizable().scaledToFit()
 		}
+	}
+
+	@ViewBuilder
+	private var retryIconAndTitle: some View {
+		retryIcon
+		retryTitle
 	}
 
 	private var retryIcon: Image {
