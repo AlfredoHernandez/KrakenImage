@@ -34,7 +34,6 @@ struct StoredResponsesTests {
 		try #require(await loader.wait(for: .started(url)))
 
 		cache.removeAll()
-		// URLSession stores the response before it delivers it, under the URL after its redirects.
 		try await folder.store(otherURL)
 		switch end {
 		case .success:
