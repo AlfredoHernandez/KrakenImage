@@ -66,6 +66,6 @@ private struct PhotoGrid: View {
 #if DEBUG
 #Preview {
 	NavigationStack { PhotoGridScreen() }
-		.imageDataLoader(PreviewImageDataLoader())
+		.imageDataLoader(SampleImageDataLoader.image)
 }
 #endif

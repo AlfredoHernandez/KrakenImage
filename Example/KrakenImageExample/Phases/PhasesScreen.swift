@@ -40,6 +40,6 @@ private struct PhotoCard: View {
 #if DEBUG
 #Preview {
 	NavigationStack { PhasesScreen() }
-		.imageDataLoader(PreviewImageDataLoader())
+		.imageDataLoader(SampleImageDataLoader.image)
 }
 #endif

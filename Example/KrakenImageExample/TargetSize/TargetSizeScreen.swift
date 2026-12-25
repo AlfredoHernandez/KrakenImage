@@ -53,6 +53,6 @@ struct TargetSizeScreen: View {
 #if DEBUG
 #Preview {
 	NavigationStack { TargetSizeScreen() }
-		.imageDataLoader(PreviewImageDataLoader())
+		.imageDataLoader(SampleImageDataLoader.image)
 }
 #endif

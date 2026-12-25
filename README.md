@@ -260,6 +260,19 @@ struct SignedImageDataLoader: ImageDataLoader {
 
 Remove only the names that your server uses for the signature, and keep each part that changes the image, such as its size. When the image itself changes, its key must change too. The cache on disk still uses the whole URL.
 
+## Previews and tests
+
+`SampleImageDataLoader` never uses the network. It gives your views an image, a failure or a load that does not end:
+
+```swift
+#Preview("Failure") {
+	CoverView(url: URL(string: "https://example.com/cover.jpg"))
+		.imageDataLoader(SampleImageDataLoader.failure)
+}
+```
+
+The others are `.image` and `.loading`.
+
 ## Example app
 
 Open `Example/KrakenImageExample.xcodeproj` in Xcode and run it on an iPhone or iPad simulator. The [example's README](Example/README.md) says what each screen shows. Its photos, also in the screenshots above, come from [Lorem Picsum](https://picsum.photos), which takes them from [Unsplash](https://unsplash.com/license).
