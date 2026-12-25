@@ -43,7 +43,7 @@ Run the commands from the repo root.
   - The documentation: `xcodebuild docbuild -scheme KrakenImage -destination 'generic/platform=iOS'`. Build it when the catalog or the public API changes. A link that does not resolve is a warning in its log.
 - Fast tests: `swift test`
 - Slow tests: none
-- Skip tests for: `README.md`, `AGENTS.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `LICENSE`, `docs/images/**`, `.github/**`
+- Skip tests for: `README.md`, `AGENTS.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `.spi.yml`, `LICENSE`, `docs/images/**`, `.github/**`
 - Format: `base="$(git merge-base main HEAD)" && { git diff --name-only -z --diff-filter=d "$base" -- '*.swift'; git ls-files -z --others --exclude-standard -- '*.swift'; } | xargs -0 ../../scripts/swift-format.sh`
   - It uses Atelier's script, so it works only when the repo is in Atelier's `repositories/`.
 - Tickets: plane, project KIMG
