@@ -40,7 +40,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [iOS, tvOS, watchOS, visionOS]
+        platform: [iOS, tvOS, watchOS]
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     steps:
@@ -49,3 +49,16 @@ jobs:
           persist-credentials: false
       # Devices, not simulators: only the watchOS device build has a 32-bit Int.
       - run: xcodebuild build -scheme KrakenImage -destination 'generic/platform=${{ matrix.platform }}'
+
+  build-visionos:
+    name: Build for visionOS
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # On an Intel Mac, xcodebuild has no visionOS destination, but the SDK is there.
+      - run: swift build --triple arm64-apple-xros1.0 --sdk "$(xcrun --sdk xros --show-sdk-path)"
