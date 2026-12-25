@@ -54,7 +54,22 @@ final class StoredResponses {
 		}
 	}
 
+	/// `URLCache` ignores a smaller capacity, except zero, and keeps the old one.
+	private static let smallestLimit = 5 * 1024 * 1024
+
 	let cache: URLCache?
+	/// In bytes.
+	var limit: Int {
+		get { cache?.diskCapacity ?? 0 }
+		set {
+			// With no capacity, `URLCache` stops reading its files but does not delete them.
+			if newValue == 0 {
+				removeAll()
+			}
+			cache?.diskCapacity = newValue == 0 ? 0 : max(newValue, Self.smallestLimit)
+		}
+	}
+
 	/// How many times the cache was cleared.
 	private var generation = 0
 	private var runningSources = [Source]()

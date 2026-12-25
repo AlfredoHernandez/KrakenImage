@@ -26,6 +26,11 @@ final class ImageStore {
 		self.storedResponses = storedResponses
 	}
 
+	var memoryLimit: Int {
+		get { images.limit }
+		set { images.limit = newValue }
+	}
+
 	func image(for key: ImageKey) -> DecodedImage? {
 		imageOfAnySize(for: key).flatMap { key.request.isSatisfied(by: $0) ? $0 : nil }
 	}

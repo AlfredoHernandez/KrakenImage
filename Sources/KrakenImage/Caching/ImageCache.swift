@@ -12,9 +12,28 @@ import Foundation
 /// app quits or you remove it. Images on disk follow it.
 @MainActor
 public final class ImageCache {
-	public static let shared = ImageCache(diskCache: .images) { SystemImageMemoryCache(limit: memoryLimit) }
+	public static let shared = ImageCache(diskCache: .images) { SystemImageMemoryCache(limit: defaultMemoryLimit) }
 
-	private static let memoryLimit = Int(min(ProcessInfo.processInfo.physicalMemory / 16, 256 * 1024 * 1024))
+	private static let defaultMemoryLimit = Int(min(ProcessInfo.processInfo.physicalMemory / 16, 256 * 1024 * 1024))
+
+	/// In bytes of the decoded images: one with 1000 x 1000 pixels takes about 4 MB. Zero keeps no image in memory.
+	///
+	/// By default, a sixteenth of the memory of the device, and never more than 256 MB. A minor version can change it.
+	public var memoryLimit: Int {
+		get { store.memoryLimit }
+		set { store.memoryLimit = max(0, newValue) }
+	}
+
+	/// In bytes of the downloaded files. An image larger than 5% of the limit is not stored. Zero removes the files and
+	/// stores no more. Any other limit under 5 MiB (5,242,880 bytes) becomes 5 MiB, the smallest one of the system.
+	///
+	/// By default, 200 MB. A minor version can change it. The app does not remember yours, so set it each time that the
+	/// app starts, before the first image loads. If the files take more than a new limit, the system can remove all of them
+	/// when it stores the next one.
+	public var diskLimit: Int {
+		get { storedResponses.limit }
+		set { storedResponses.limit = max(0, newValue) }
+	}
 
 	/// To clear the cache is to replace the store, so a load that is still running cannot fill the new one.
 	private(set) var store: ImageStore
@@ -59,7 +78,9 @@ public final class ImageCache {
 	/// The images that already show stay. A loader with its own `URLSession` keeps the HTTP cache of that session.
 	/// A download that you start yourself with `URLSessionImageDataLoader` can still store its response after this call.
 	public func removeAll() {
+		let memoryLimit = memoryLimit
 		storedResponses.removeAll()
 		store = ImageStore(images: makeMemoryCache(), storedResponses: storedResponses)
+		self.memoryLimit = memoryLimit
 	}
 }

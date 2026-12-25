@@ -23,9 +23,13 @@ final class SystemImageMemoryCache: ImageMemoryCache {
 
 	private let cache = NSCache<KeyObject, DecodedImage>()
 
-	/// The limit is in bytes.
+	var limit: Int {
+		didSet { applyLimit() }
+	}
+
 	init(limit: Int) {
-		cache.totalCostLimit = limit
+		self.limit = limit
+		applyLimit()
 	}
 
 	func image(for key: ImageKey) -> DecodedImage? {
@@ -38,5 +42,10 @@ final class SystemImageMemoryCache: ImageMemoryCache {
 
 	func removeImage(for key: ImageKey) {
 		cache.removeObject(forKey: KeyObject(key))
+	}
+
+	/// For `NSCache`, zero means no limit. Every image takes more than one byte.
+	private func applyLimit() {
+		cache.totalCostLimit = max(1, limit)
 	}
 }

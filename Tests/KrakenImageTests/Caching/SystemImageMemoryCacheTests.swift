@@ -61,6 +61,29 @@ struct SystemImageMemoryCacheTests {
 		#expect(sut.image(for: key("b")) === untouched.image(for: key("b")))
 	}
 
+	@Test
+	func `Drops images when the limit gets smaller`() async throws {
+		let image = try await makeImage()
+		let sut = SystemImageMemoryCache(limit: .max)
+		sut.insert(image, for: key("a"))
+
+		sut.limit = image.cgImage.bytesPerRow * image.height - 1
+
+		#expect(sut.image(for: key("a")) == nil)
+		#expect(sut.limit == image.cgImage.bytesPerRow * image.height - 1)
+	}
+
+	@Test
+	func `Keeps nothing with a limit of zero`() async throws {
+		let image = try await makeImage()
+		let sut = SystemImageMemoryCache(limit: 0)
+
+		sut.insert(image, for: key("a"))
+
+		#expect(sut.image(for: key("a")) == nil)
+		#expect(sut.limit == 0)
+	}
+
 	private func makeImage() async throws -> DecodedImage {
 		try await ImageDecoder.decode(TestImage.data(width: 40, height: 20))
 	}

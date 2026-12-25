@@ -6,8 +6,9 @@
 import CoreGraphics
 import Foundation
 
-/// Never drops an image, unlike `NSCache`.
+/// Never drops an image, unlike `NSCache`, also when its limit changes.
 final class ImageMemoryCacheFake: ImageMemoryCache {
+	var limit = Int.max
 	private var images = [ImageKey: DecodedImage]()
 
 	func image(for key: ImageKey) -> DecodedImage? {
@@ -23,7 +24,9 @@ final class ImageMemoryCacheFake: ImageMemoryCache {
 	}
 }
 
-struct ForgetfulMemoryCache: ImageMemoryCache {
+final class ForgetfulMemoryCache: ImageMemoryCache {
+	var limit = 0
+
 	func image(for _: ImageKey) -> DecodedImage? {
 		nil
 	}
