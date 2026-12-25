@@ -14,26 +14,26 @@ struct TargetSizeScreen: View {
 	var body: some View {
 		List {
 			Section {
+				RemoteImage(url: url, targetSize: .zero, label: Text(photo.title))
+					.aspectRatio(viewSize, contentMode: .fit)
+					.frame(maxWidth: viewSize.width)
+					.frame(maxWidth: .infinity)
+					// The cache would also give this large image to the other view.
+					.imageCacheDisabled()
+			} header: {
+				Text("Every pixel")
+			} footer: {
+				Text("With .zero as its target size, the photo takes \(memory(for: photoSize)) of memory.")
+			}
+			Section {
 				RemoteImage(url: url, label: Text(photo.title))
 					.aspectRatio(viewSize, contentMode: .fit)
 					.frame(maxWidth: viewSize.width)
 					.frame(maxWidth: .infinity)
-					// The cache would also give this large image to the view with a target size.
-					.imageCacheDisabled()
 			} header: {
-				Text("Without a target size")
+				Text("The size of the view")
 			} footer: {
-				Text("Keeps every pixel of the photo: \(memory(for: photoSize)) of memory.")
-			}
-			Section {
-				RemoteImage(url: url, targetSize: viewSize, label: Text(photo.title))
-					.aspectRatio(viewSize, contentMode: .fit)
-					.frame(maxWidth: viewSize.width)
-					.frame(maxWidth: .infinity)
-			} header: {
-				Text("With a target size")
-			} footer: {
-				Text("Looks the same, but keeps only the pixels that this screen can show: \(memory(for: viewSize, scale: displayScale)).")
+				Text("Without a target size it looks the same, but needs only about \(memory(for: viewSize, scale: displayScale)).")
 			}
 		}
 		.navigationTitle("Target Size")
