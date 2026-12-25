@@ -12,6 +12,8 @@ Know what the package keeps, load images ahead and replace the loader.
 | Expiry | None | The HTTP cache headers |
 | Loaders | All | The default one |
 
+To change the limits, set ``ImageCache/memoryLimit`` and ``ImageCache/diskLimit`` when the app starts, before the first image loads.
+
 An image in memory does not expire, so give an image that changes a new URL, or remove the old one. If your loader has a cache key, the new URL needs a new key.
 
 Views that ask for the same image at the same time share one download.

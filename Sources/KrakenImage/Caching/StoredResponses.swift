@@ -55,6 +55,17 @@ final class StoredResponses {
 	}
 
 	let cache: URLCache?
+	/// In bytes. It has its own value because `URLCache` still gives the old capacity some time after a smaller one.
+	var limit: Int {
+		didSet {
+			// With no capacity, `URLCache` stops reading its files but does not delete them.
+			if limit == 0 {
+				removeAll()
+			}
+			cache?.diskCapacity = limit
+		}
+	}
+
 	/// How many times the cache was cleared.
 	private var generation = 0
 	private var runningSources = [Source]()
@@ -67,6 +78,7 @@ final class StoredResponses {
 
 	init(cache: URLCache?) {
 		self.cache = cache
+		limit = cache?.diskCapacity ?? 0
 	}
 
 	func removeAll() {
