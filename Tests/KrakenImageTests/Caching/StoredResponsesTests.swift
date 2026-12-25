@@ -75,6 +75,42 @@ struct StoredResponsesTests {
 		#expect(loader.recorded.suffix(2) == [.reload, .standard])
 	}
 
+	@Test(arguments: [nil, Data("not-an-image".utf8)])
+	func `A failed load removes its response from disk and no other`(invalidData: Data?) async throws {
+		let loader = ImageDataLoaderSpy()
+		try await folder.store(url)
+		try await folder.store(otherURL)
+		let load = await startLoad(with: loader, in: ImageCache(diskCache: folder.cache))
+		try #require(await loader.wait(for: .started(url)))
+
+		if let invalidData {
+			loader.complete(with: invalidData)
+		} else {
+			loader.complete(with: ImageLoadingError.unexpectedStatusCode(404))
+		}
+		await #expect(throws: ImageLoadingError.self) { try await load.value }
+
+		#expect(await folder.waitUntilRemoved(url))
+		#expect(folder.hasOnDisk(otherURL))
+	}
+
+	@Test(arguments: [404, 200])
+	func `A failed load after a redirect removes the response of the last URL`(status: Int) async throws {
+		let response = URLProtocolStub.Response.http(status: status, data: Data("not-an-image".utf8), finalURL: otherURL)
+		let (url, _) = try URLProtocolStub.makeURL(responding: response)
+		let configuration = URLSessionConfiguration.ephemeral
+		configuration.protocolClasses = [URLProtocolStub.self]
+		let loader = URLSessionImageDataLoader(session: URLSession(configuration: configuration))
+		try await folder.store(otherURL)
+
+		let pipeline = ImagePipeline(loader: loader, cache: ImageCache(diskCache: folder.cache))
+		await #expect(throws: ImageLoadingError.self) {
+			try await pipeline.image(for: ImageRequest(url: url, targetSize: nil))
+		}
+
+		#expect(await folder.waitUntilRemoved(otherURL))
+	}
+
 	private var request: ImageRequest {
 		ImageRequest(url: url, targetSize: nil)
 	}

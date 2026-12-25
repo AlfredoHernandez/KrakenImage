@@ -28,6 +28,9 @@ public struct URLSessionImageDataLoader: ImageDataLoader {
 	/// Only HTTP responses have a status code to check, so a file URL succeeds if the file has data.
 	public func data(from url: URL) async throws -> Data {
 		let (data, response) = try await fetch(url)
+		if let url = response.url {
+			ResponseURLs.current?.insert(url)
+		}
 		// URLSession still returns the response when the task is cancelled after it completes.
 		try Task.checkCancellation()
 		try validateStatusCode(of: response)

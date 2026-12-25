@@ -8,7 +8,8 @@ import Testing
 
 final class URLProtocolStub: URLProtocol {
 	enum Response: Sendable {
-		case http(status: Int, data: Data)
+		/// With a final URL, the response is the one after a redirect.
+		case http(status: Int, data: Data, finalURL: URL? = nil)
 		case failure(any Error)
 		case pending
 	}
@@ -66,8 +67,8 @@ final class URLProtocolStub: URLProtocol {
 		}
 
 		switch response {
-		case let .http(status, data):
-			send(status: status, data: data, from: url)
+		case let .http(status, data, finalURL):
+			send(status: status, data: data, from: finalURL ?? url)
 		case let .failure(error):
 			client?.urlProtocol(self, didFailWithError: error)
 		case .pending:

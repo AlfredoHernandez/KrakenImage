@@ -9,8 +9,13 @@ import Foundation
 final class StoredResponses {
 	struct Download {
 		let data: Data
-		fileprivate let url: URL
-		fileprivate let usableResponses: UsableResponses
+		fileprivate let source: Source
+	}
+
+	fileprivate struct Source {
+		let url: URL
+		let responseURLs = ResponseURLs()
+		let usableResponses: UsableResponses
 	}
 
 	/// `URLCache` removes a response some time after it is asked to, so until then it could still serve it.
@@ -53,25 +58,36 @@ final class StoredResponses {
 
 	/// - Parameter generation: The one when the caller was created, which can be older than the last clear.
 	func download(_ url: URL, with loader: any ImageDataLoader, generation: Int) async throws -> Download {
-		let usableResponses = usableResponses
+		let source = Source(url: url, usableResponses: usableResponses)
 		let caching = caching(for: url)
 		runningGenerations.append(generation)
 		defer { endDownload(of: generation) }
 		do {
-			let data = try await HTTPCaching.$current.withValue(caching) { try await loader.data(from: url) }
-			return Download(data: data, url: url, usableResponses: usableResponses)
+			let data = try await ResponseURLs.$current.withValue(source.responseURLs) {
+				try await HTTPCaching.$current.withValue(caching) { try await loader.data(from: url) }
+			}
+			return Download(data: data, source: source)
 		} catch where !(error is CancellationError) {
-			usableResponses.set(false, for: url)
+			reject(source)
 			throw error
 		}
 	}
 
 	func accept(_ download: Download) {
-		download.usableResponses.set(true, for: download.url)
+		download.source.usableResponses.set(true, for: download.source.url)
 	}
 
 	func reject(_ download: Download) {
-		download.usableResponses.set(false, for: download.url)
+		reject(download.source)
+	}
+
+	/// `URLCache` also stores error pages, so without this the next loads, also after a launch, would only read the same
+	/// one.
+	private func reject(_ source: Source) {
+		source.usableResponses.set(false, for: source.url)
+		for url in source.responseURLs.all.union([source.url]) {
+			cache?.removeCachedResponse(for: URLRequest(url: url))
+		}
 	}
 
 	private func caching(for url: URL) -> HTTPCaching {
