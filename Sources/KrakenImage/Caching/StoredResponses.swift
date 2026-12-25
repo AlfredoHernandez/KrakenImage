@@ -4,7 +4,6 @@
 
 import Foundation
 
-/// The responses in the HTTP cache, and which of them a load may use.
 @MainActor
 final class StoredResponses {
 	struct Download {

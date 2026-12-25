@@ -18,7 +18,7 @@ struct SystemImageMemoryCacheTests {
 		sut.insert(image, for: key("a"))
 		unlimited.insert(image, for: key("a"))
 
-		// The system can empty both when it needs memory.
+		// The system can empty both at any time.
 		#expect(sut.image(for: key("a")) === unlimited.image(for: key("a")))
 	}
 

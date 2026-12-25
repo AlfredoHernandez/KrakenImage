@@ -6,7 +6,6 @@
 @testable import KrakenImage
 import SwiftUI
 
-/// A hosted view whose content changes when the test changes the screen.
 @MainActor
 final class HostedScreen {
 	@MainActor

@@ -2,7 +2,6 @@
 //  Copyright © 2026 Jesús Alfredo Hernández Alarcón. All rights reserved.
 //
 
-/// The loader is part of the key, so an image never shows for a loader that could give another one.
 struct ImageKey: Hashable {
 	let loader: any ImageDataLoader
 	let request: ImageRequest

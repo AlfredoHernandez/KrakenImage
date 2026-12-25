@@ -51,7 +51,7 @@ final class ImageDataLoaderSpy: ImageDataLoader {
 		return false
 	}
 
-	/// Like `wait(for:)`, for events that can come in any order.
+	/// The events can come in any order.
 	func wait(forAll expected: [Event]) async -> Bool {
 		var missing = expected
 		for await event in events {

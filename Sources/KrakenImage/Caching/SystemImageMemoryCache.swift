@@ -5,7 +5,6 @@
 import CoreGraphics
 import Foundation
 
-/// `NSCache` also empties itself when the system needs memory.
 final class SystemImageMemoryCache: ImageMemoryCache {
 	private final class KeyObject: NSObject {
 		private let key: ImageKey

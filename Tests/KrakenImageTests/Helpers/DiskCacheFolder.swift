@@ -5,7 +5,6 @@
 import Foundation
 import Testing
 
-/// A temporary folder with a real `URLCache`.
 final class DiskCacheFolder: Sendable {
 	let cache: URLCache
 	private let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)

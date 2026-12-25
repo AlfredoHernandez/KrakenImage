@@ -38,7 +38,6 @@ final class URLProtocolStub: URLProtocol {
 		return (url, events)
 	}
 
-	/// The policy of each request that started, in order.
 	static func cachePolicies(for url: URL) -> [URLRequest.CachePolicy] {
 		registrations.withLock { $0[url]?.cachePolicies ?? [] }
 	}
