@@ -60,6 +60,17 @@ enum TestImage {
 		try Data(contentsOf: URL(filePath: "../Fixtures/\(name).heic", relativeTo: URL(filePath: #filePath)))
 	}
 
+	/// ImageIO opens a PDF but does not say its size in pixels.
+	static func pdf(width: Int, height: Int) throws -> Data {
+		let data = NSMutableData()
+		var page = CGRect(x: 0, y: 0, width: width, height: height)
+		let context = try #require(CGDataConsumer(data: data).flatMap { CGContext(consumer: $0, mediaBox: &page, nil) })
+		context.beginPDFPage(nil)
+		context.endPDFPage()
+		context.closePDF()
+		return data as Data
+	}
+
 	/// The colors at the top left, top right, bottom left and bottom right, in that order.
 	static func quadrants(of image: CGImage) throws -> [Quadrant?] {
 		let context = try makeContext(width: image.width, height: image.height)

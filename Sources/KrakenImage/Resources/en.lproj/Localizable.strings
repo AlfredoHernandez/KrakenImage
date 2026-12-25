@@ -17,3 +17,4 @@
 "The server answered with the error %@." = "The server answered with the error %@.";
 "The server sent an empty image." = "The server sent an empty image.";
 "The image is damaged or has an unknown format." = "The image is damaged or has an unknown format.";
+"The image is too large." = "The image is too large.";

@@ -10,6 +10,7 @@ The package is now for SwiftUI only. This section compares it with the old UIKit
 
 - `RemoteImage`, a SwiftUI view that shows an image from a URL, with a spinner, a button to try again, or your own views for each `RemoteImagePhase`.
 - `targetSize`, to decode an image only at the size at which it shows.
+- Limits that protect the memory from huge images: one with more than 50 million pixels gets smaller, and one with more than 200 million, or a GIF with more than 50 million, does not load.
 - `ImageCache`, which keeps images in memory and on disk, and `imageCacheDisabled(_:)`, to load without it.
 - One shared download for views that ask for the same image at the same time.
 - `prefetchImages(_:targetSize:)`, to load images before they show.
