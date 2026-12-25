@@ -17,7 +17,52 @@ struct AvatarView: View {
 }
 ```
 
-`RemoteImage` shows a spinner while the image loads and a button to try again if it fails. Give it a frame or an aspect ratio, because its size can change when the image arrives. To use your own views, switch over the phase:
+- Shows a spinner while the image loads and a button to try again if it fails, or your own views.
+- Decodes images outside the main thread and, if you want, only at the size at which they show.
+- Keeps images in memory and on disk. Views that ask for the same image share one download.
+- Loads the next images of a list before the user scrolls to them.
+- Lets you replace the code that loads the data.
+- Works with VoiceOver, Voice Control and Reduce Motion. Its texts are in English and Spanish.
+- Has no dependencies.
+
+An animated image shows only its first frame.
+
+## Requirements
+
+- iOS 17, macOS 14, tvOS 17, watchOS 10 or visionOS 1, or later
+- Swift 6.2, which comes with Xcode 26, or later
+
+## Installation
+
+There is no release yet: version 1.0.0 is coming, and the API can change before it. Until then, use the `main` branch.
+
+**In Xcode:** choose File > Add Package Dependencies, enter `https://github.com/AlfredoHernandez/KrakenImage.git`, and set the dependency rule to the branch `main`.
+
+**In `Package.swift`:** add the package, and the product to your target:
+
+```swift
+dependencies: [
+	.package(url: "https://github.com/AlfredoHernandez/KrakenImage.git", branch: "main"),
+],
+targets: [
+	.target(name: "MyApp", dependencies: ["KrakenImage"]),
+],
+```
+
+## Show an image
+
+Give `RemoteImage` a frame or an aspect ratio, because its size can change when the image arrives.
+
+To save memory with large images, such as photos in a list, say the size in points at which the image shows:
+
+```swift
+RemoteImage(url: url, targetSize: CGSize(width: 80, height: 80), contentMode: .fill)
+	.frame(width: 80, height: 80)
+```
+
+The image keeps only the pixels that it needs to cover that size on the display, with its aspect ratio. It never gets larger than the original. Without a target size, it keeps all its pixels.
+
+To use your own views, switch over the phase:
 
 ```swift
 RemoteImage(url: url, label: Text("Profile photo")) { phase in
@@ -30,28 +75,35 @@ RemoteImage(url: url, label: Text("Profile photo")) { phase in
 }
 ```
 
-VoiceOver reads the `label`. Without one, the image is decorative and VoiceOver skips it.
+## Accessibility
 
-Images decode outside the main thread. To save memory with large images, such as photos in a list, say the size in points at which the image shows:
-
-```swift
-RemoteImage(url: url, targetSize: CGSize(width: 80, height: 80), contentMode: .fill)
-	.frame(width: 80, height: 80)
-```
-
-The image keeps only the pixels that it needs to cover that size on the display, with its aspect ratio. It never gets larger than the original.
+VoiceOver reads the `label`. Without one, the image is decorative and VoiceOver skips it. The built-in button to try again also says the label, so the user knows which image did not load.
 
 ## Cache
 
-An image that already loaded shows at once, without the spinner. Views that ask for the same URL at the same time share one download.
+An image that already loaded shows at once, without the spinner.
 
 - **In memory:** the decoded images, up to a sixteenth of the memory of the device and never more than 256 MB. They do not follow the HTTP expiry, so give an image that changes a new URL.
 - **On disk:** the downloaded data, up to 200 MB, for as long as the HTTP cache headers say. Images larger than 10 MB are not stored on disk.
 
-To clear both, for example when the user signs out:
+To clear both, for example when the user signs out, call `ImageCache.shared.removeAll()`. It does not refresh the images on screen. For a button that clears the cache and loads them again, also give their view a new `id`:
 
 ```swift
-ImageCache.shared.removeAll()
+struct PhotoScreen: View {
+	let url: URL?
+	@State private var imageID = 0
+
+	var body: some View {
+		VStack {
+			RemoteImage(url: url)
+				.id(imageID)
+			Button("Clear images") {
+				ImageCache.shared.removeAll()
+				imageID += 1
+			}
+		}
+	}
+}
 ```
 
 To load images without the cache, in one view or in the whole app from its root view:
@@ -59,8 +111,6 @@ To load images without the cache, in one view or in the whole app from its root 
 ```swift
 ProfileView().imageCacheDisabled()
 ```
-
-You can also load the data your way: write an `ImageDataLoader` and set it with `.imageDataLoader(_:)`. It gets the cache in memory and the shared downloads too. Images are shared only between loaders that are equal, and a different loader restarts the loads that have not finished. The cache on disk belongs to the default loader, `URLSessionImageDataLoader()`.
 
 ## Prefetch
 
@@ -93,10 +143,58 @@ struct PhotoGrid: View {
 
 It loads the first URLs first, only a few at a time, so that the images on screen do not wait. When the URLs change, it stops the loads of the ones that are no longer there, and when the view disappears, all of them. An image that already shows its spinner keeps its load. Without the cache it does nothing.
 
-## Example
+## Use your own loader
 
-To see it work, open `Example/KrakenImageExample.xcodeproj` in Xcode and run it on an iPhone or iPad simulator. The [example's README](Example/README.md) says what each screen shows.
+To load the data your way, write an `ImageDataLoader`. This one adds an authorization header, only for your own server, so that no other server gets the token:
 
-## Status
+```swift
+struct AuthorizedImageDataLoader: ImageDataLoader {
+	private static let session = {
+		let configuration = URLSessionConfiguration.default
+		configuration.urlCache = nil
+		return URLSession(configuration: configuration)
+	}()
 
-Version 1.0 is in progress, and the API can still change. Without a target size, images decode at their full size.
+	let host: String
+	let token: String
+
+	func data(from url: URL) async throws -> Data {
+		var request = URLRequest(url: url)
+		if url.scheme == "https", url.host() == host {
+			request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+		}
+		do {
+			let (data, response) = try await Self.session.data(for: request)
+			guard let response = response as? HTTPURLResponse, 200 ... 299 ~= response.statusCode else {
+				throw URLError(.badServerResponse)
+			}
+			return data
+		} catch {
+			// URLSession reports a cancelled task as a URLError, but a loader must throw CancellationError.
+			try Task.checkCancellation()
+			throw error
+		}
+	}
+}
+```
+
+Set it for all the images inside a view:
+
+```swift
+ProfileView()
+	.imageDataLoader(AuthorizedImageDataLoader(host: "images.example.com", token: token))
+```
+
+- **Equality:** images and downloads are shared only between loaders that are equal. Two of these are equal when they have the same host and token, so a new token never shows the images of the old one. A class or an actor is equal only to itself: keep one instance, and do not create it in `body`.
+- **Cache:** your loader gets the cache in memory and the shared downloads. The cache on disk belongs to the default loader, `URLSessionImageDataLoader()`. This example turns off the HTTP cache of its session, because `ImageCache` does not clear it.
+
+## Example app
+
+Open `Example/KrakenImageExample.xcodeproj` in Xcode and run it on an iPhone or iPad simulator. The [example's README](Example/README.md) says what each screen shows.
+
+## More
+
+- Documentation: choose Product > Build Documentation in Xcode. Its articles are also in the repo: [Getting started](Sources/KrakenImage/Documentation.docc/GettingStarted.md) and [Caching and loaders](Sources/KrakenImage/Documentation.docc/CachingAndLoaders.md).
+- [Changelog](CHANGELOG.md), with how to move from the old UIKit version.
+- [How to contribute](CONTRIBUTING.md) and report a bug.
+- [MIT license](LICENSE).
