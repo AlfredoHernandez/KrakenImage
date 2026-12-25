@@ -49,8 +49,8 @@ public final class ImageCache {
 	/// A view that already shows the image keeps it, until it needs a larger one or gets a new identity. From the memory,
 	/// it removes only the image of this loader.
 	///
-	/// If the server redirects the URL, or your loader asks for another one, that file stays on disk until the next load.
-	/// It can show again if the app quits before.
+	/// If the server redirects the URL, or your loader asks for another one or has its own `URLSession`, the old file stays
+	/// on disk until the next load. It can show again if the app quits before.
 	public func removeImage(for url: URL, loader: some ImageDataLoader = URLSessionImageDataLoader()) {
 		store.removeImage(for: ImageKey(loader: loader, request: ImageRequest(url: url, targetSize: nil)))
 	}
