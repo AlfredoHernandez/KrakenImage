@@ -25,7 +25,7 @@ struct WithoutViewScreen: View {
 					.font(.largeTitle)
 					.foregroundStyle(.secondary)
 					.frame(maxWidth: .infinity, maxHeight: .infinity)
-					.background(.quaternary)
+					.background(.fill.quaternary)
 					.photoShape(maxWidth: 240)
 					.accessibilityHidden(true)
 			}

@@ -27,15 +27,6 @@ struct LessonPage<Demo: View, Controls: View>: View {
 			.frame(maxWidth: .infinity)
 		}
 		.floatingControls { controls }
-		.background {
-			LinearGradient(
-				colors: [lesson.group.tint.opacity(0.28), lesson.group.tint.opacity(0.06)],
-				startPoint: .topLeading,
-				endPoint: .bottomTrailing,
-			)
-			.ignoresSafeArea()
-		}
-		.tint(lesson.group.tint)
 		.navigationTitle(lesson.title)
 	}
 }

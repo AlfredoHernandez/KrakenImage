@@ -13,7 +13,7 @@ struct ShowImageScreen: View {
 		LessonPage(lesson: .showImage, code: code) {
 			RemoteImage(url: photo.url(width: 1200, height: 800), contentMode: contentMode, label: Text(photo.title))
 				.frame(width: 240, height: 240)
-				.background(.quaternary)
+				.background(.fill.quaternary)
 				.clipShape(.rect(cornerRadius: 16))
 			DemoNote(contentMode == .fit ? "Fit shows the whole photo." : "Fill covers the space and cuts the rest.")
 		} controls: {

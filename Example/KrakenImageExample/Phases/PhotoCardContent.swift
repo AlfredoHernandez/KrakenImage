@@ -18,7 +18,7 @@ struct PhotoCardContent: View {
 		}
 		.multilineTextAlignment(.center)
 		.frame(maxWidth: Self.size.width)
-		.background(.indigo.opacity(0.15))
+		.background(.fill.quaternary)
 		.clipShape(.rect(cornerRadius: 16))
 	}
 

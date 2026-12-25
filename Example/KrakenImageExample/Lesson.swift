@@ -25,14 +25,6 @@ enum Lesson: String, CaseIterable, Identifiable {
 			self
 		}
 
-		var tint: Color {
-			switch self {
-			case .basics: .blue
-			case .performance: .teal
-			case .advanced: .indigo
-			}
-		}
-
 		var lessons: [Lesson] {
 			Lesson.allCases.filter { $0.group == self }
 		}

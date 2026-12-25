@@ -10,27 +10,26 @@ struct CodeCard: View {
 	@State private var isCopied = false
 
 	var body: some View {
-		VStack(alignment: .leading, spacing: 0) {
-			HStack {
-				Text("Code")
-					.font(.headline)
-				Spacer()
-				Button(isCopied ? "Copied" : "Copy", systemImage: isCopied ? "checkmark" : "doc.on.doc") {
-					copy()
-				}
-				.glassButton()
-			}
-			.padding()
-			Divider()
-			ScrollView(.horizontal) {
-				Text(verbatim: code)
-					.font(.callout.monospaced())
-					.textSelection(.enabled)
-					.fixedSize()
-					.padding()
-			}
+		ScrollView(.horizontal) {
+			Text(verbatim: code)
+				.font(.callout.monospaced())
+				.textSelection(.enabled)
+				.fixedSize()
+				.padding(20)
+				.padding(.trailing, 44)
 		}
-		.background(.background.opacity(0.6), in: .rect(cornerRadius: 16))
+		.scrollIndicators(.hidden)
+		.background(.fill.quaternary, in: .rect(cornerRadius: 20))
+		.clipShape(.rect(cornerRadius: 20))
+		.overlay(alignment: .topTrailing) {
+			Button(isCopied ? "Copied" : "Copy Code", systemImage: isCopied ? "checkmark" : "doc.on.doc", action: copy)
+				.labelStyle(.iconOnly)
+				.contentTransition(.symbolEffect(.replace))
+				.glassButton()
+				.buttonBorderShape(.circle)
+				.help("Copy Code")
+				.padding(10)
+		}
 		.task(id: copyCount) {
 			guard isCopied else { return }
 			try? await Task.sleep(for: .seconds(2))
