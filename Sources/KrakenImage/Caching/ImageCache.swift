@@ -9,7 +9,7 @@ import Foundation
 /// default loader, also as downloaded on disk.
 ///
 /// An image in memory does not follow the HTTP expiry: it stays until the limit or the system asks for its memory, the
-/// app quits or you call `removeAll()`. Images on disk follow it.
+/// app quits or you remove it. Images on disk follow it.
 @MainActor
 public final class ImageCache {
 	public static let shared = ImageCache(diskCache: .images) { SystemImageMemoryCache(limit: memoryLimit) }
@@ -42,6 +42,17 @@ public final class ImageCache {
 	) async throws -> CGImage {
 		let targetSize = targetPixelSize.flatMap { PixelSize(points: $0, scale: 1) }
 		return try await ImagePipeline(loader: loader, cache: self).image(for: ImageRequest(url: url, targetSize: targetSize)).cgImage
+	}
+
+	/// Removes one image, such as a photo that changed under the same URL, so the next load asks the server for it.
+	///
+	/// A view that already shows the image keeps it, until it needs a larger one or gets a new identity. From the memory,
+	/// it removes only the image of this loader.
+	///
+	/// If the server redirects the URL, or your loader asks for another one or has its own `URLSession`, the old file stays
+	/// on disk until the next load. It can show again if the app quits before.
+	public func removeImage(for url: URL, loader: some ImageDataLoader = URLSessionImageDataLoader()) {
+		store.removeImage(for: ImageKey(loader: loader, request: ImageRequest(url: url, targetSize: nil)))
 	}
 
 	/// The images that already show stay. A loader with its own `URLSession` keeps the HTTP cache of that session.

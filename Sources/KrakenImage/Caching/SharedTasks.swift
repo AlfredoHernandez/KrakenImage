@@ -32,6 +32,11 @@ final class SharedTasks<Key: Hashable & Sendable, Value: Sendable> {
 		}
 	}
 
+	/// The operations go on for the callers that already wait, and the next caller starts a new one.
+	func stopSharing(where matches: (Key) -> Bool) {
+		running = running.filter { !matches($0.key) }
+	}
+
 	/// Raises the priority of the operation to the one of the new caller. Swift does it only for a task that is awaited,
 	/// not for one that resumes a continuation, so what the operation itself shares keeps its priority.
 	private func join(_ shared: SharedTask) -> SharedTask {

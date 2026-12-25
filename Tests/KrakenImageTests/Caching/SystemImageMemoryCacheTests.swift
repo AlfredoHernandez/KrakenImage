@@ -45,6 +45,22 @@ struct SystemImageMemoryCacheTests {
 		#expect(keys.count { sut.image(for: $0) != nil } <= 2)
 	}
 
+	@Test
+	func `Removes only the image of its key`() async throws {
+		let image = try await makeImage()
+		let sut = SystemImageMemoryCache(limit: .max)
+		let untouched = SystemImageMemoryCache(limit: .max)
+		for name in ["a", "b"] {
+			sut.insert(image, for: key(name))
+			untouched.insert(image, for: key(name))
+		}
+
+		sut.removeImage(for: key("a"))
+
+		#expect(sut.image(for: key("a")) == nil)
+		#expect(sut.image(for: key("b")) === untouched.image(for: key("b")))
+	}
+
 	private func makeImage() async throws -> DecodedImage {
 		try await ImageDecoder.decode(TestImage.data(width: 40, height: 20))
 	}

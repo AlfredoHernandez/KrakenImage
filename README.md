@@ -120,6 +120,8 @@ struct PhotoScreen: View {
 }
 ```
 
+To remove only one, such as a profile photo that changed under the same URL, call `ImageCache.shared.removeImage(for: url)`. If its view uses your own loader, give that loader too. A view that shows the image keeps it, so also give that view a new `id`.
+
 To load images without the cache, in one view or in the whole app from its root view:
 
 ```swift

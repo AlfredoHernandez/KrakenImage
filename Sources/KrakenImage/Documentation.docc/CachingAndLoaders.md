@@ -12,7 +12,7 @@ Know what the package keeps, load images ahead and replace the loader.
 | Expiry | None | The HTTP cache headers |
 | Loaders | All | The default one |
 
-An image in memory does not expire, so give an image that changes a new URL.
+An image in memory does not expire, so give an image that changes a new URL, or remove the old one.
 
 Views that ask for the same image at the same time share one download.
 
@@ -37,6 +37,8 @@ struct CoverScreen: View {
 	}
 }
 ```
+
+``ImageCache/removeImage(for:loader:)`` removes only one, such as a profile photo that changed under the same URL. If its view uses your own loader, give that loader too. A view that shows the image also needs a new identity.
 
 To load without the cache, use ``SwiftUICore/View/imageCacheDisabled(_:)``.
 

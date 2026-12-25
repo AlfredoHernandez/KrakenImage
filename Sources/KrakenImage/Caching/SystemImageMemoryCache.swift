@@ -35,4 +35,8 @@ final class SystemImageMemoryCache: ImageMemoryCache {
 	func insert(_ image: DecodedImage, for key: ImageKey) {
 		cache.setObject(image, forKey: KeyObject(key), cost: image.cgImage.bytesPerRow * image.height)
 	}
+
+	func removeImage(for key: ImageKey) {
+		cache.removeObject(forKey: KeyObject(key))
+	}
 }
