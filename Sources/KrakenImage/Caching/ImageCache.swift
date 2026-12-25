@@ -27,6 +27,7 @@ public final class ImageCache {
 	}
 
 	/// The images that already show stay. A loader with its own `URLSession` keeps the HTTP cache of that session.
+	/// A download that you start yourself with `URLSessionImageDataLoader` can still store its response after this call.
 	public func removeAll() {
 		storedResponses.removeAll()
 		store = ImageStore(images: makeMemoryCache(), storedResponses: storedResponses)
