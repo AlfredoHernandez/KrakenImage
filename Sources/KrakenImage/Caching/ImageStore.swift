@@ -10,18 +10,18 @@ final class ImageStore {
 	private let images: any ImageMemoryCache
 	private let storedResponses: StoredResponses
 	let downloads = SharedTasks<ImageKey, StoredResponses.Download>()
-	private let loads = SharedTasks<ImageKey, CGImage>()
+	private let loads = SharedTasks<ImageKey, DecodedImage>()
 
 	init(images: any ImageMemoryCache, storedResponses: StoredResponses) {
 		self.images = images
 		self.storedResponses = storedResponses
 	}
 
-	func image(for key: ImageKey) -> CGImage? {
+	func image(for key: ImageKey) -> DecodedImage? {
 		images.image(for: key) ?? images.image(for: key.fullSize)
 	}
 
-	func loadImage(for key: ImageKey) async throws -> CGImage {
+	func loadImage(for key: ImageKey) async throws -> DecodedImage {
 		if let image = image(for: key) {
 			return image
 		}
@@ -32,7 +32,7 @@ final class ImageStore {
 		}
 	}
 
-	private func downloadImage(for key: ImageKey) async throws -> CGImage {
+	private func downloadImage(for key: ImageKey) async throws -> DecodedImage {
 		let download = try await downloads.value(for: key.fullSize) { [self] in
 			try await storedResponses.download(key.request.url, with: key.loader)
 		}

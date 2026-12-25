@@ -12,13 +12,13 @@ final class RemoteImageModel {
 	enum State {
 		case empty
 		case loading
-		case loaded(CGImage)
+		case loaded(DecodedImage)
 		case failed(any Error)
 	}
 
 	private struct FinishedLoad {
 		let key: ImageKey
-		let result: Result<CGImage, any Error>
+		let result: Result<DecodedImage, any Error>
 	}
 
 	private(set) var attempt = 0
@@ -65,7 +65,7 @@ final class RemoteImageModel {
 		attempt += 1
 	}
 
-	private func bestImage(for request: ImageRequest, in pipeline: ImagePipeline) -> CGImage? {
+	private func bestImage(for request: ImageRequest, in pipeline: ImagePipeline) -> DecodedImage? {
 		let shownImage = shownImage(for: request.url)
 		if let shownImage, hasEnoughPixels(shownImage, for: request) {
 			return shownImage
@@ -73,7 +73,7 @@ final class RemoteImageModel {
 		return pipeline.cachedImage(for: request) ?? shownImage
 	}
 
-	private func shownImage(for url: URL?) -> CGImage? {
+	private func shownImage(for url: URL?) -> DecodedImage? {
 		guard let finishedLoad, finishedLoad.key.request.url == url else { return nil }
 		return try? finishedLoad.result.get()
 	}
@@ -84,11 +84,11 @@ final class RemoteImageModel {
 		return error
 	}
 
-	private func hasEnoughPixels(_ image: CGImage, for request: ImageRequest) -> Bool {
+	private func hasEnoughPixels(_ image: DecodedImage, for request: ImageRequest) -> Bool {
 		finishedLoad?.key.request.isFullSize(image) == true || request.targetSize?.isCovered(by: image) == true
 	}
 
-	private func result(of request: ImageRequest, with pipeline: ImagePipeline) async -> Result<CGImage, any Error> {
+	private func result(of request: ImageRequest, with pipeline: ImagePipeline) async -> Result<DecodedImage, any Error> {
 		do {
 			return try await .success(pipeline.image(for: request))
 		} catch {

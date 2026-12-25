@@ -71,10 +71,10 @@ public struct RemoteImage<Content: View>: View {
 		}
 	}
 
-	private func labeled(_ image: CGImage) -> Image {
+	private func labeled(_ image: DecodedImage) -> Image {
 		let scale = request?.targetSize == nil ? 1 : environment.displayScale
-		guard let label else { return Image(decorative: image, scale: scale) }
-		return Image(image, scale: scale, label: label)
+		guard let label else { return Image(decorative: image.cgImage, scale: scale) }
+		return Image(image.cgImage, scale: scale, label: label)
 	}
 }
 

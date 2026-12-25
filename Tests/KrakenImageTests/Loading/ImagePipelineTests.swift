@@ -196,13 +196,13 @@ struct ImagePipelineTests {
 		ImageRequest(url: url, targetSize: targetSize)
 	}
 
-	private func startLoad(_ targetSize: PixelSize? = nil, on sut: ImagePipeline) async -> TestTask<CGImage> {
+	private func startLoad(_ targetSize: PixelSize? = nil, on sut: ImagePipeline) async -> TestTask<DecodedImage> {
 		let request = request(targetSize)
 		return await startWaiting { try await sut.image(for: request) }
 	}
 
 	@discardableResult
-	private func loadImage(targetSize: PixelSize? = nil, on sut: ImagePipeline, loader: ImageDataLoaderSpy) async throws -> CGImage {
+	private func loadImage(targetSize: PixelSize? = nil, on sut: ImagePipeline, loader: ImageDataLoaderSpy) async throws -> DecodedImage {
 		let load = await startLoad(targetSize, on: sut)
 		try #require(await loader.wait(for: .started(url)))
 		try loader.complete(with: imageData())

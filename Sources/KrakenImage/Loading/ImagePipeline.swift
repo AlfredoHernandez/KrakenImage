@@ -14,12 +14,12 @@ struct ImagePipeline {
 		ImageKey(loader: loader, request: request)
 	}
 
-	func cachedImage(for request: ImageRequest) -> CGImage? {
+	func cachedImage(for request: ImageRequest) -> DecodedImage? {
 		cache?.store.image(for: key(for: request))
 	}
 
 	/// Throws `CancellationError` when the calling task is cancelled.
-	func image(for request: ImageRequest) async throws -> CGImage {
+	func image(for request: ImageRequest) async throws -> DecodedImage {
 		if let cache {
 			return try await cache.store.loadImage(for: key(for: request))
 		}

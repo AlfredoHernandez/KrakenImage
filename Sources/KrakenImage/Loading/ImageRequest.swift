@@ -11,7 +11,7 @@ struct ImageRequest: Hashable {
 	let targetSize: PixelSize?
 
 	/// The decoder makes an image that covers the target size or the largest one that it can.
-	func isFullSize(_ image: CGImage) -> Bool {
+	func isFullSize(_ image: DecodedImage) -> Bool {
 		targetSize?.isCovered(by: image) != true
 	}
 }
