@@ -18,7 +18,6 @@ public extension View {
 	}
 }
 
-/// Says if the images move, from the app and from the settings of the user.
 @MainActor
 struct ImageAnimationEnvironment: DynamicProperty {
 	@Environment(\.isImageAnimationDisabled) private var isDisabled
@@ -27,6 +26,10 @@ struct ImageAnimationEnvironment: DynamicProperty {
 	@Environment(\.imageAnimationClock) var clock
 
 	var isEnabled: Bool {
+		Self.isEnabled(isDisabled: isDisabled, reduceMotion: reduceMotion, playsAnimatedImages: playsAnimatedImages)
+	}
+
+	nonisolated static func isEnabled(isDisabled: Bool, reduceMotion: Bool, playsAnimatedImages: Bool) -> Bool {
 		!isDisabled && !reduceMotion && playsAnimatedImages
 	}
 }

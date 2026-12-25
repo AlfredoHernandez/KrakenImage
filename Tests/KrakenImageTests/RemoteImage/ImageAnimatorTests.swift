@@ -45,6 +45,18 @@ struct ImageAnimatorTests {
 	}
 
 	@Test
+	func `The next frame makes up for a small delay`() async throws {
+		let image = try await makeImage(delays: [0.1, 0.1, 0.1])
+		let playing = await startWaiting { await sut.play(image, on: clock) }
+		try #require(await clock.nextDeadline() == .milliseconds(100))
+
+		clock.advance(to: .milliseconds(150))
+
+		#expect(await clock.nextDeadline() == .milliseconds(200))
+		playing.cancel()
+	}
+
+	@Test
 	func `A frame that shows late keeps its whole time`() async throws {
 		let image = try await makeImage(delays: [0.1, 0.1, 0.1])
 		let playing = await startWaiting { await sut.play(image, on: clock) }

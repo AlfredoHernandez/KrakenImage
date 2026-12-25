@@ -54,7 +54,7 @@ enum TestImage {
 		return try encode(#require(context.makeImage()), properties: properties, type: type)
 	}
 
-	/// Each frame has one color. Without a play count, the file does not say it.
+	/// Without a play count, the file does not say it.
 	static func animatedData(
 		_ colors: [Quadrant],
 		width: Int = 40,

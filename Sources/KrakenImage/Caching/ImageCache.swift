@@ -16,7 +16,8 @@ public final class ImageCache {
 
 	private static let defaultMemoryLimit = Int(min(ProcessInfo.processInfo.physicalMemory / 16, 256 * 1024 * 1024))
 
-	/// In bytes of the decoded images: one with 1000 x 1000 pixels takes about 4 MB. Zero keeps no image in memory.
+	/// In bytes of the decoded images: one with 1000 x 1000 pixels takes about 4 MB. An animated one also counts its file.
+	/// Zero keeps no image in memory.
 	///
 	/// By default, a sixteenth of the memory of the device, and never more than 256 MB. A minor version can change it.
 	public var memoryLimit: Int {

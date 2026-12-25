@@ -44,7 +44,7 @@ struct ImageAnimation {
 	}
 
 	let data: Data
-	/// The time that each frame shows. It has two frames or more.
+	/// Two or more.
 	let delays: [Duration]
 	/// Nil repeats without end.
 	let playCount: Int?
@@ -55,9 +55,10 @@ struct ImageAnimation {
 	init?(data: Data, source: CGImageSource, longestSide: Int, limits: PixelLimits) {
 		let frameCount = CGImageSourceGetCount(source)
 		guard frameCount > 1 else { return nil }
+		let container = CGImageSourceCopyProperties(source, nil) as? [CFString: Any] ?? [:]
 		let firstFrame = Self.properties(of: source, frame: 0)
 		guard
-			let format = Self.formats.first(where: { Self.storedDelay(in: firstFrame, format: $0) != nil }),
+			let format = Self.formats.first(where: { container[$0.dictionary] != nil }),
 			let width = firstFrame[kCGImagePropertyPixelWidth] as? Int,
 			let height = firstFrame[kCGImagePropertyPixelHeight] as? Int,
 			Double(width) * Double(height) <= Double(limits.storedInAnimation)
@@ -71,8 +72,7 @@ struct ImageAnimation {
 			// Browsers do the same, so many files have a delay of zero that nobody noticed.
 			return seconds < 0.011 ? .milliseconds(100) : .seconds(seconds)
 		}
-		let container = CGImageSourceCopyProperties(source, nil) as? [CFString: Any]
-		let loopCount = (container?[format.dictionary] as? [CFString: Any])?[format.loopCount] as? Int ?? 1
+		let loopCount = (container[format.dictionary] as? [CFString: Any])?[format.loopCount] as? Int ?? 1
 		playCount = loopCount == 0 ? nil : loopCount
 	}
 

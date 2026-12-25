@@ -5,7 +5,6 @@
 import Foundation
 import os
 
-/// Its time changes only when the test says so.
 final class TestClock: Clock {
 	typealias Duration = Swift.Duration
 

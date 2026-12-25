@@ -15,8 +15,7 @@ struct ImageAnimationTests {
 
 		let animation = try #require(await ImageDecoder.decode(data).animation)
 
-		let milliseconds: [Int] = animation.delays.map { Int(($0 / Duration.milliseconds(1)).rounded()) }
-		#expect(milliseconds == [50, 200, 100])
+		#expect(milliseconds(animation.delays) == [50, 200, 100])
 		#expect(animation.playCount == nil)
 	}
 
@@ -28,6 +27,62 @@ struct ImageAnimationTests {
 
 		let expected: [Duration] = [.milliseconds(100), .milliseconds(100), .milliseconds(20)]
 		#expect(animation.delays == expected)
+	}
+
+	/// ImageIO never gives less than 50 ms as the normal delay of an animated PNG.
+	@Test
+	func `An animated PNG keeps a delay that is very short`() async throws {
+		let data = try TestImage.animatedData([.red, .green], delays: [0.02, 0.02], type: .png)
+
+		let animation = try #require(await ImageDecoder.decode(data).animation)
+
+		#expect(milliseconds(animation.delays) == [20, 20])
+	}
+
+	private func milliseconds(_ delays: [Duration]) -> [Int] {
+		delays.map { Int(($0 / Duration.milliseconds(1)).rounded()) }
+	}
+
+	/// Of 40 x 20 pixels, with 100, 0 and 50 ms. ImageIO cannot write WebP.
+	private static let webP = """
+	UklGRrQAAABXRUJQVlA4WAoAAAACAAAAJwAAEwAAQU5JTQYAAAD/////AwBBTk1GKAAAAAAAAAAAACcAABMAAGQAAABWUDhMDwAAAC8nwAQABxD9j/4H\
+	IqL/AQBBTk1GKAAAAAAAAAAAACcAABMAAAAAAABWUDhMDwAAAC8nwAQAB9D/iP4HIqL/AQBBTk1GKAAAAAAAAAAAACcAABMAADIAAABWUDhMDwAAAC8n\
+	wAQABxDR//4HIqL/AQA=
+	"""
+
+	@Test
+	func `Plays a WebP`() async throws {
+		let data = try #require(Data(base64Encoded: Self.webP))
+
+		let animation = try #require(await ImageDecoder.decode(data).animation)
+
+		#expect(animation.delays == [.milliseconds(100), .milliseconds(100), .milliseconds(50)])
+		#expect(animation.playCount == 3)
+		let frame = try #require(await AnimationFrameDecoder(animation).frame(at: 1))
+		#expect(try TestImage.quadrants(of: frame)[0] == .green)
+	}
+
+	@Test
+	func `Plays a HEIC sequence`() async throws {
+		let animation = try #require(await ImageDecoder.decode(TestImage.storedHEIC("sequence-64x48")).animation)
+
+		#expect(animation.delays == [.milliseconds(50), .milliseconds(50), .milliseconds(50)])
+		let frame = try #require(await AnimationFrameDecoder(animation).frame(at: 1))
+		#expect(try TestImage.quadrants(of: frame)[0] == .green)
+	}
+
+	private static let gifWithoutDelays = """
+	R0lGODlhBAAEAIEAAP8AAAD/AAAA/////yH/C05FVFNDQVBFMi4wAwEAAAAsAAAAAAQABAAAAgoECBAgQIAAAQIFACwAAAAAAgACAAACA0yYFAAsAgACAAIAAgAAAgOUKBUAOw==
+	"""
+
+	@Test
+	func `Plays a GIF that does not say its delays`() async throws {
+		let data = try #require(Data(base64Encoded: Self.gifWithoutDelays))
+
+		let animation = try #require(await ImageDecoder.decode(data).animation)
+
+		#expect(animation.delays == [.milliseconds(100), .milliseconds(100), .milliseconds(100)])
+		#expect(animation.playCount == nil)
 	}
 
 	@Test(arguments: [(nil, 1), (0, nil), (3, 3)] as [(Int?, Int?)])
