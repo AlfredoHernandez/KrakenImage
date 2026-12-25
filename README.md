@@ -76,9 +76,12 @@ RemoteImage(url: url, label: Text("Profile photo")) { phase in
 	case .loading: ProgressView()
 	case let .success(image): image.resizable().scaledToFit()
 	case let .failure(_, retry): Button("Reload", action: retry)
+	@unknown default: Color.clear
 	}
 }
 ```
+
+A minor version can add phases, and `@unknown default` is for those. To tell the user why an image did not load, show the `localizedDescription` of the error. If your own loader throws its own errors, make them conform to `LocalizedError`.
 
 ## Accessibility
 
