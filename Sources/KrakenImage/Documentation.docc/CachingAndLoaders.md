@@ -1,0 +1,78 @@
+# Caching and loaders
+
+Know what the package keeps, load images ahead and replace the loader.
+
+## What the cache keeps
+
+``ImageCache`` keeps the decoded images in memory. With the default loader, ``URLSessionImageDataLoader``, it also keeps the downloaded data on disk.
+
+| | In memory | On disk |
+|---|---|---|
+| Limit | A sixteenth of the memory of the device, and never more than 256 MB | 200 MB, and 10 MB for each image |
+| Expiry | None | The HTTP cache headers |
+| Loaders | All | The default one |
+
+An image in memory does not expire, so give an image that changes a new URL.
+
+Views that ask for the same image at the same time share one download.
+
+## Clear the cache
+
+``ImageCache/removeAll()`` clears the memory and the disk, but the images on screen stay. To load those again too, give their view a new identity:
+
+```swift
+struct CoverScreen: View {
+	let url: URL?
+	@State private var coverID = 0
+
+	var body: some View {
+		VStack {
+			RemoteImage(url: url)
+				.id(coverID)
+			Button("Clear images") {
+				ImageCache.shared.removeAll()
+				coverID += 1
+			}
+		}
+	}
+}
+```
+
+To load without the cache, use ``SwiftUICore/View/imageCacheDisabled(_:)``.
+
+## Load images ahead
+
+``SwiftUICore/View/prefetchImages(_:targetSize:)`` loads images into the cache before their views appear. Give it only the ones that come next, and the same target size as their ``RemoteImage``. With another one, the image can load again when it appears.
+
+```swift
+CoverPage(book: book)
+	.prefetchImages(nextCoverURLs, targetSize: CGSize(width: 120, height: 180))
+```
+
+## Replace the loader
+
+Write a type that conforms to ``ImageDataLoader`` and set it with ``SwiftUICore/View/imageDataLoader(_:)``. It can also wrap the default loader. This one asks the server for a smaller file:
+
+```swift
+struct SmallImageDataLoader: ImageDataLoader {
+	let width: Int
+	private let loader = URLSessionImageDataLoader()
+
+	init(width: Int) {
+		self.width = width
+	}
+
+	func data(from url: URL) async throws -> Data {
+		let query = [URLQueryItem(name: "width", value: "\(width)")]
+		return try await loader.data(from: url.appending(queryItems: query))
+	}
+}
+```
+
+The cache compares loaders:
+
+- Equal loaders share their images and downloads. Two values of this type are equal when they have the same width.
+- Different loaders never share them. A different loader also restarts the loads that have not finished, and tries the failed ones again. The images that already show stay, until their view gets a new identity.
+- A class or an actor is equal only to itself. Keep one instance, such as in a `@State` property: a new one in each `body` finds nothing in the cache.
+
+If your loader has its own `URLSession`, that session decides what it stores, and ``ImageCache`` does not clear it.

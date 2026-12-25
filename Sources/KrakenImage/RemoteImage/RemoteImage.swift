@@ -32,9 +32,11 @@ public struct RemoteImage<Content: View>: View {
 	private var environment = ImageLoadingEnvironment()
 
 	/// - Parameters:
+	///   - url: Nil loads nothing, and the phase is `.empty`.
 	///   - targetSize: With it, the image that the content gets has the scale of the display. Without it, one point for
 	///     each pixel. Make that image resizable, because it can be larger or smaller than the target size.
 	///   - label: The accessibility label of the image, which is decorative without it.
+	///   - content: Its first phase is already `.success` when `ImageCache` has the image in memory.
 	public init(url: URL?, targetSize: CGSize? = nil, label: Text? = nil, @ViewBuilder content: @escaping (RemoteImagePhase) -> Content) {
 		self.url = url
 		self.targetSize = targetSize
@@ -78,6 +80,8 @@ public struct RemoteImage<Content: View>: View {
 
 public extension RemoteImage where Content == DefaultRemoteImageContent {
 	/// - Parameters:
+	///   - url: Nil loads nothing and shows only the background of the spinner.
+	///   - targetSize: The size in points at which the image shows. Nil keeps every pixel.
 	///   - contentMode: `.fit` shows the whole image. `.fill` covers the space of the view and cuts what does not fit.
 	///   - label: The accessibility label of the image. The button to try again also says it.
 	init(url: URL?, targetSize: CGSize? = nil, contentMode: ContentMode = .fit, label: Text? = nil) {

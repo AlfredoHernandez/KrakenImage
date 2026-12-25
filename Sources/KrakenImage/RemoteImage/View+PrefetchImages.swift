@@ -17,7 +17,9 @@ public extension View {
 	///   appears.
 	/// - It does nothing where `imageCacheDisabled(_:)` turns off the cache.
 	///
-	/// - Parameter targetSize: The same one as in the `RemoteImage`. If not, the image can load again when it appears.
+	/// - Parameters:
+	///   - urls: In the order in which the images will show.
+	///   - targetSize: The same one as in the `RemoteImage`. If not, the image can load again when it appears.
 	func prefetchImages(_ urls: [URL], targetSize: CGSize? = nil) -> some View {
 		modifier(ImagePrefetching(urls: urls, targetSize: targetSize))
 	}

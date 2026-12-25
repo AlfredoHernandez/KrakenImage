@@ -1,0 +1,45 @@
+# Changelog
+
+This file lists the changes that matter to apps that use the package. Its format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+The package is now for SwiftUI only. This section compares it with the old UIKit version, which had no release: it was on the `main` branch until commit `d987bb0`.
+
+### Added
+
+- `RemoteImage`, a SwiftUI view that shows an image from a URL, with a spinner, a button to try again, or your own views for each `RemoteImagePhase`.
+- `targetSize`, to decode an image only at the size at which it shows.
+- `ImageCache`, which keeps images in memory and on disk, and `imageCacheDisabled(_:)`, to load without it.
+- One shared download for views that ask for the same image at the same time.
+- `prefetchImages(_:targetSize:)`, to load images before they show.
+- `ImageDataLoader`, its default `URLSessionImageDataLoader`, and `imageDataLoader(_:)`, to load the data your way.
+- `ImageLoadingError`, with the reason of a failure.
+- Accessibility labels, and texts in English and Spanish.
+- Support for macOS, tvOS, watchOS and visionOS.
+- An example app for iPhone and iPad, and documentation for Xcode.
+
+### Changed
+
+- **Breaking:** the package needs iOS 17 instead of iOS 13, and Swift 6.2 instead of Swift 5.7.
+- Every HTTP status code from 200 to 299 is a success, not only 200.
+
+### Removed
+
+- **Breaking:** all the UIKit API: `KrakenImageBuilder`, `KrakenImageView`, `KrakenImageDataLoader` and `KrakenImageDataLoaderTask`.
+- The dependency on `KrakenNetwork`. The package has no dependencies now.
+
+### Move from the UIKit version
+
+| Before | Now |
+|---|---|
+| `KrakenImageBuilder(url: url).set(to: view).load()` | `RemoteImage(url: url)`. In a UIKit screen, put it in a `UIHostingController`. |
+| `KrakenImageBuilder.url(_:)` | Give `RemoteImage` another URL, and it loads that one. |
+| `KrakenImageBuilder.cancel()` | Nothing to call: the load stops when the view disappears. |
+| `KrakenImageBuilder.withAnimation(_:)` | No option. The built-in content animates, except with Reduce Motion. |
+| `KrakenImageBuilder(url:imageLoader:)` | `.imageDataLoader(_:)` on the view, or on one that contains it. |
+| `KrakenImageView` | `RemoteImage` |
+| `KrakenImageDataLoader.loadImageData(from:completion:)` | `ImageDataLoader.data(from:)`, which is `async throws` and returns the data. The type must also be `Hashable` and `Sendable`. |
+| `KrakenImageDataLoaderTask.cancel()` | The task that calls the loader is cancelled, and the loader throws `CancellationError`. |
+
+[Unreleased]: https://github.com/AlfredoHernandez/KrakenImage/commits/main
