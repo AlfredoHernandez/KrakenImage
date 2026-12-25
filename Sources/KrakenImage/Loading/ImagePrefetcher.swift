@@ -16,6 +16,8 @@ final class ImagePrefetcher {
 
 	/// Replaces the list: the loads that are in both go on, and the others stop.
 	func prefetch(_ requests: [ImageRequest], with pipeline: ImagePipeline) {
+		// The view can disappear before its task starts, and then nothing would stop the loads.
+		guard !Task.isCancelled else { return }
 		forgetLoads(except: Set(requests.map(pipeline.key)))
 		waiting = requests
 		startNextLoads(with: pipeline)

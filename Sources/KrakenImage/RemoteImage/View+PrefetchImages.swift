@@ -39,8 +39,6 @@ private struct ImagePrefetching: ViewModifier {
 		let requests = pipeline.cache == nil ? [] : urls.map { environment.request(for: $0, targetSize: targetSize) }
 		content
 			.task(id: requests.map(pipeline.key)) {
-				// The view can disappear before its task starts, and then nothing would stop the loads.
-				guard !Task.isCancelled else { return }
 				prefetcher.prefetch(requests, with: pipeline)
 			}
 			.onDisappear(perform: prefetcher.stop)

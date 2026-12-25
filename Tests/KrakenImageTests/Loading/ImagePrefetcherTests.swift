@@ -25,6 +25,18 @@ struct ImagePrefetcherTests {
 		#expect(await requestedNames() == ["a", "b", "c"])
 	}
 
+	@Test
+	func `Starts nothing from a task that is already cancelled`() async throws {
+		let pipeline = makePipeline()
+		let start = TestTask(Task {
+			withUnsafeCurrentTask { $0?.cancel() }
+			prefetch("a", with: pipeline)
+		})
+		try await start.value
+
+		#expect(await requestedNames().isEmpty)
+	}
+
 	@Test(arguments: [ImageLoadingError.emptyData, CancellationError()] as [any Error])
 	func `A failure does not stop the other images`(error: any Error) async throws {
 		let pipeline = makePipeline()
