@@ -86,7 +86,7 @@ struct RemoteImageCacheTests {
 		let firstWaiters = Set(download.waiters.keys)
 
 		sut.screen.targetSize = CGSize(width: 20, height: 20)
-		// Nothing tells when the new load joins the download, and a download that ends before that starts again.
+		// No event says when the new load joins the download. If the download ends first, that load starts another.
 		while firstWaiters.isSuperset(of: download.waiters.keys), loader.requestedURLs.count == 1, !Task.isCancelled {
 			await Task.yield()
 		}

@@ -10,8 +10,8 @@ final class SharedTasks<Key: Hashable & Sendable, Value: Sendable> {
 	@MainActor
 	final class SharedTask {
 		let key: Key
-		var task: Task<Void, Never>?
-		var waiters = [UUID: CheckedContinuation<Value, any Error>]()
+		fileprivate(set) var task: Task<Void, Never>?
+		fileprivate(set) var waiters = [UUID: CheckedContinuation<Value, any Error>]()
 
 		init(key: Key) {
 			self.key = key
