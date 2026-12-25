@@ -1,0 +1,77 @@
+//
+//  Copyright © 2026 Jesús Alfredo Hernández Alarcón. All rights reserved.
+//
+
+import KrakenImage
+import SwiftUI
+
+struct WithoutViewScreen: View {
+	@State private var loadCount = 0
+	@State private var image: CGImage?
+	@State private var message: String?
+	private let photo = Photo.canal
+
+	var body: some View {
+		LessonPage(lesson: .withoutView, code: Self.code) {
+			if let image {
+				Image(image, scale: 1, label: Text(photo.title))
+					.resizable()
+					.photoShape(maxWidth: 240)
+				Text(verbatim: "\(image.width) × \(image.height)")
+					.font(.callout.monospaced())
+			} else {
+				Image(systemName: "photo")
+					.font(.largeTitle)
+					.foregroundStyle(.secondary)
+					.frame(maxWidth: .infinity, maxHeight: .infinity)
+					.background(.quaternary)
+					.photoShape(maxWidth: 240)
+					.accessibilityHidden(true)
+			}
+			if let message {
+				Text(message)
+					.font(.callout)
+					.foregroundStyle(.secondary)
+			}
+		} controls: {
+			if let image {
+				ShareLink(item: Image(decorative: image, scale: 1), preview: SharePreview(photo.title))
+					.glassButton()
+			} else {
+				Button("Load the Photo") {
+					loadCount += 1
+				}
+				.prominentGlassButton()
+			}
+		}
+		.task(id: loadCount) {
+			guard loadCount > 0 else { return }
+			await load()
+		}
+	}
+
+	private func load() async {
+		guard let url = photo.url(width: 1200, height: 800) else { return }
+		message = "Loading…"
+		do {
+			image = try await ImageCache.shared.image(from: url, targetPixelSize: CGSize(width: 600, height: 400))
+			message = nil
+		} catch is CancellationError {
+			message = nil
+		} catch {
+			message = error.localizedDescription
+		}
+	}
+
+	private static let code = """
+	let image = try await ImageCache.shared.image(
+	    from: url,
+	    targetPixelSize: CGSize(width: 600, height: 400)
+	)
+
+	ShareLink(
+	    item: Image(decorative: image, scale: 1),
+	    preview: SharePreview("Boats on a canal")
+	)
+	"""
+}

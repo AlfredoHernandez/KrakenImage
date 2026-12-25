@@ -30,7 +30,7 @@ Open source Swift package that loads and shows web images in SwiftUI, with the `
 - `Sources/KrakenImage/Documentation.docc/`: the DocC catalog. `KrakenImage.md` is its first page and groups every public symbol in topics, so add each new one there. The articles are `GettingStarted.md` and `CachingAndLoaders.md`. Links to the `View` modifiers start with `SwiftUICore/View/`.
 - `.spi.yml`: tells the Swift Package Index to build and host the documentation.
 - `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md` and `SECURITY.md`: for people who use the package or want to help, who do not have Atelier.
-- `Example/`: an iPhone and iPad app that uses the package from this folder, to try changes on a device. It is not part of the package. Xcode syncs its folder, so a new file needs no change in the project. Each screen has its own folder, and `Shared/` has the photos. The previews of single screens use `SampleImageDataLoader`, so they need no network. The preview of `ExampleList` loads real photos when you open a screen in it. `RetryScreen` has no preview, because it sets its own loader. `Config.xcconfig` has the bundle ID, and an ignored `Local.xcconfig` can change it and set a team.
+- `Example/`: an iPhone, iPad and Mac app that uses the package from this folder, to teach it in short lessons and to try changes. It is not part of the package. Xcode syncs its folder, so a new file needs no change in the project. `Lesson` has the title and the text of each lesson, and each one has its own folder with its screen. `Shared/` has the photos and `LessonPage`, the layout of every lesson: text, result and code. The code that a lesson shows is a string that nothing compiles, so change it when the public API changes. The previews use no network, except the ones of `LessonList`. The screens that set their own loader or load without a view have no preview. `Config.xcconfig` has the bundle ID, and an ignored `Local.xcconfig` can change it and set a team.
 
 ## Project commands
 
@@ -39,7 +39,7 @@ Run the commands from the repo root.
 - Platform: ios
 - Build: `swift build`
   - It compiles only the macOS code. Before each PR, also build for iOS: `xcodebuild build -scheme KrakenImage -destination 'generic/platform=iOS'`. For the other platforms, change `iOS` to `tvOS`, `watchOS` or `visionOS`.
-  - The example app: `xcodebuild build -project Example/KrakenImageExample.xcodeproj -scheme KrakenImageExample -destination 'generic/platform=iOS Simulator'`. Build it too when the public API changes.
+  - The example app: `xcodebuild build -project Example/KrakenImageExample.xcodeproj -scheme KrakenImageExample -destination 'generic/platform=iOS Simulator'`, and again with `-destination 'platform=macOS'`. Build both when the example or the public API changes.
   - The documentation: `xcodebuild docbuild -scheme KrakenImage -destination 'generic/platform=iOS'`. Build it when the catalog or the public API changes. A link that does not resolve is a warning in its log.
 - Fast tests: `swift test`
 - Slow tests: none

@@ -1,11 +1,27 @@
 # KrakenImage example
 
-An app for iPhone and iPad that uses the package of this repo. Open `KrakenImageExample.xcodeproj` in Xcode 26 or later, choose the `KrakenImageExample` scheme and a simulator, and run. Xcode also lists the `KrakenImage` scheme, which only builds the package.
+An app for iPhone, iPad and Mac that teaches the package of this repo in ten short lessons. Each one shows a result that you can try and the code that makes it, with a button to copy it.
 
-- **Target Size:** the same photo with all its pixels, and with only the ones that its view needs.
-- **Photo Grid:** many photos, which load before you scroll to them and show at once when you come back, and a button that clears the cache.
-- **Phases:** your own views for each phase of `RemoteImage`.
-- **Retry:** a request that fails, and the button to try again.
+Open `KrakenImageExample.xcodeproj` in Xcode 26 or later, choose the `KrakenImageExample` scheme and a simulator or "My Mac", and run. Xcode also lists the `KrakenImage` scheme, which only builds the package. On iOS 26 and macOS 26 or later, the controls use Liquid Glass.
+
+**Basics**
+
+- **Show an Image:** a photo from a URL, which fits its space or fills it.
+- **Your Own Views:** what to show while the image loads, when it is ready and when it fails.
+- **Errors and Retry:** a request that fails, and the button to try again.
+- **Animated Images:** a GIF that plays and stops.
+
+**Fast and light**
+
+- **Image Size:** the memory of a photo with all its pixels, and with only the ones that its view needs.
+- **Prefetch:** photos that load before you scroll to them.
+- **Cache:** how to remove one image, or all of them.
+
+**Go further**
+
+- **Your Own Loader:** URLs with a signature that changes, and one image in the cache for all of them.
+- **Load Without a View:** the image itself, to share it.
+- **Previews and Tests:** a loader that needs no network.
 
 The photos come from [Lorem Picsum](https://picsum.photos), under the [Unsplash license](https://unsplash.com/license), so the app needs a connection.
 

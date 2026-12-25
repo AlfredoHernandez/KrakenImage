@@ -37,7 +37,7 @@ xcodebuild docbuild -scheme KrakenImage -destination 'generic/platform=iOS'
 
 ## Try it in the example app
 
-Open `Example/KrakenImageExample.xcodeproj` in Xcode, choose the `KrakenImageExample` scheme and a simulator, and run. The app uses the package from your copy of the repo, so it shows your changes. To run it on your own device, read the [example's README](Example/README.md).
+Open `Example/KrakenImageExample.xcodeproj` in Xcode, choose the `KrakenImageExample` scheme and a simulator or your Mac, and run. The app uses the package from your copy of the repo, so it shows your changes. To run it on your own device, read the [example's README](Example/README.md).
 
 ## Format
 

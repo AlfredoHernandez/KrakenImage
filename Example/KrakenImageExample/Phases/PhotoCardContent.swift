@@ -39,7 +39,7 @@ struct PhotoCardContent: View {
 			VStack(spacing: 12) {
 				Text("This photo did not load")
 				Button("Reload", action: retry)
-					.buttonStyle(.borderedProminent)
+					.prominentGlassButton()
 			}
 			.padding()
 
