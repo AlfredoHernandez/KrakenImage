@@ -47,6 +47,15 @@ import SwiftUI
 	.dynamicTypeSize(.accessibility5)
 }
 
+#Preview("Failure in a list") {
+	List {
+		ForEach([80.0, 120, 250], id: \.self) { side in
+			RemoteImage(url: previewURL).frame(width: side, height: side)
+		}
+	}
+	.imageDataLoader(PreviewImageDataLoader.failure)
+}
+
 #Preview("Long and small sizes") {
 	LightAndDarkPreview {
 		SizesPreview()
