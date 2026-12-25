@@ -138,6 +138,36 @@ struct SharedTasksTests {
 		await #expect(throws: CancellationError.self) { try await waiter.value }
 	}
 
+	@Test(arguments: [
+		(first: .low, second: .high, expected: .high),
+		(first: .high, second: .low, expected: .high),
+	] as [(first: TaskPriority, second: TaskPriority, expected: TaskPriority)])
+	func `The operation gets the highest priority of its waiters`(
+		first: TaskPriority,
+		second: TaskPriority,
+		expected: TaskPriority,
+	) async throws {
+		let sut = SharedTasks<String, TaskPriority>()
+		let loader = ImageDataLoaderSpy()
+		var waiters = [TestTask<TaskPriority>]()
+		for priority in [first, second] {
+			await waiters.append(startWaiting(priority: priority) { [url] in
+				try await sut.value(for: "any") {
+					_ = try await loader.data(from: url)
+					return Task.currentPriority
+				}
+			})
+		}
+		try #require(await loader.wait(for: .started(url)))
+		try #require(loader.requestedURLs.count == 1)
+
+		loader.complete(with: Data())
+
+		for waiter in waiters {
+			#expect(try await waiter.value == expected)
+		}
+	}
+
 	private func makeSUT() -> (sut: SharedTasks<String, Data>, loader: ImageDataLoaderSpy) {
 		(SharedTasks(), ImageDataLoaderSpy())
 	}
