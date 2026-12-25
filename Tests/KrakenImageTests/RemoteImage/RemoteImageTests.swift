@@ -194,51 +194,49 @@ struct RemoteImageTests {
 		let url = try anyURL()
 		let loader = ImageDataLoaderSpy()
 		let phases = PhaseRecorder()
-		let sut = HostedView {
-			RemoteImage(url: url, label: label.map { Text(verbatim: $0) }) { phase in
+		let sut = HostedScreen(url: url, loader: loader) { screen in
+			RemoteImage(url: screen.url, label: label.map { Text(verbatim: $0) }) { phase in
 				phases.record(phase).accessibilityHidden(true)
 				if case let .success(image) = phase {
 					image
 				}
 			}
-			.imageDataLoader(loader)
 		}
 		try #require(await loader.wait(for: .started(url)))
 		try loader.complete(with: TestImage.data())
 
 		try #require(await phases.wait(for: .success))
 
-		#expect(sut.accessibilityElements == expected)
+		#expect(sut.view.accessibilityElements == expected)
 	}
 
 	@Test
 	func `The image of the default content has the label`() async throws {
 		let url = try anyURL()
 		let loader = ImageDataLoaderSpy()
-		let sut = HostedView {
-			RemoteImage(url: url, label: Text(verbatim: "Cat")).imageDataLoader(loader)
+		let sut = HostedScreen(url: url, loader: loader) { screen in
+			RemoteImage(url: screen.url, label: Text(verbatim: "Cat"))
 		}
 		try #require(await loader.wait(for: .started(url)))
 
 		try loader.complete(with: TestImage.data())
 
-		#expect(await sut.waitForAccessibilityElement(labeled: "Cat"))
+		#expect(await sut.view.waitForAccessibilityElement(labeled: "Cat"))
 	}
 
 	@Test
 	func `The failure of the default content has the label`() async throws {
 		let url = try anyURL()
 		let loader = ImageDataLoaderSpy()
-		let sut = HostedView {
-			RemoteImage(url: url, label: Text(verbatim: "Cat"))
-				.imageDataLoader(loader)
+		let sut = HostedScreen(url: url, loader: loader) { screen in
+			RemoteImage(url: screen.url, label: Text(verbatim: "Cat"))
 				.environment(\.locale, Locale(identifier: "en"))
 		}
 		try #require(await loader.wait(for: .started(url)))
 
 		loader.complete(with: ImageLoadingError.emptyData)
 
-		#expect(await sut.waitForAccessibilityElement(labeled: "Cat: image not loaded, try again"))
+		#expect(await sut.view.waitForAccessibilityElement(labeled: "Cat:image not loaded, try again"))
 	}
 
 	@Test(arguments: [1, 3] as [CGFloat])
