@@ -42,7 +42,7 @@ final class StoredResponses {
 
 	let cache: URLCache?
 	/// How many times the cache was cleared.
-	private(set) var generation = 0
+	private var generation = 0
 	private var runningGenerations = [Int]()
 	private var usableResponses = UsableResponses(areUsableByDefault: true)
 
@@ -55,10 +55,10 @@ final class StoredResponses {
 		removeStoredResponses()
 	}
 
-	/// - Parameter generation: The one when the caller was created, which can be older than the last clear.
-	func download(_ url: URL, with loader: any ImageDataLoader, generation: Int) async throws -> Download {
+	func download(_ url: URL, with loader: any ImageDataLoader) async throws -> Download {
 		let source = Source(url: url, usableResponses: usableResponses)
 		let caching = caching(for: url)
+		let generation = generation
 		runningGenerations.append(generation)
 		defer { endDownload(of: generation) }
 		do {

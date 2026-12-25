@@ -9,14 +9,12 @@ import Foundation
 final class ImageStore {
 	private let images: any ImageMemoryCache
 	private let storedResponses: StoredResponses
-	private let generation: Int
 	private let downloads = SharedTasks<ImageKey, StoredResponses.Download>()
 	private let loads = SharedTasks<ImageKey, CGImage>()
 
 	init(images: any ImageMemoryCache, storedResponses: StoredResponses) {
 		self.images = images
 		self.storedResponses = storedResponses
-		generation = storedResponses.generation
 	}
 
 	func image(for key: ImageKey) -> CGImage? {
@@ -36,7 +34,7 @@ final class ImageStore {
 
 	private func downloadImage(for key: ImageKey) async throws -> CGImage {
 		let download = try await downloads.value(for: key.fullSize) { [self] in
-			try await storedResponses.download(key.request.url, with: key.loader, generation: generation)
+			try await storedResponses.download(key.request.url, with: key.loader)
 		}
 		do {
 			let image = try await ImageDecoder.decode(download.data, covering: key.request.targetSize)
