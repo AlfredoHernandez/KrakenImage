@@ -4,6 +4,10 @@
 
 import SwiftUI
 
+extension EnvironmentValues {
+	@Entry var connectionMonitor: any ConnectionMonitor = SystemConnectionMonitor()
+}
+
 /// Every view makes its requests with it, because one with another cache key loads the same image again.
 @MainActor
 struct ImageLoadingEnvironment: DynamicProperty {

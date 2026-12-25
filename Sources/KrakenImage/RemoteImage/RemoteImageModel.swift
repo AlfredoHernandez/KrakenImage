@@ -63,6 +63,20 @@ final class RemoteImageModel {
 		finishedLoad = FinishedLoad(key: pipeline.key(for: request), result: result)
 	}
 
+	/// Does nothing unless the last load failed because of the connection. A connection that was never lost starts no load,
+	/// because a server that is down would fail again and repeat without end.
+	func retryWhenConnectionReturns(_ monitor: any ConnectionMonitor) async {
+		guard case let .failure(error) = finishedLoad?.result, isConnectionFailure(error) else { return }
+		var isLost = false
+		for await isConnected in monitor.connectionStatuses() {
+			if isConnected, isLost {
+				retry()
+				return
+			}
+			isLost = !isConnected
+		}
+	}
+
 	/// Does nothing unless the last load failed, so a second tap does not restart the new load.
 	func retry() {
 		guard case .failure = finishedLoad?.result else { return }
@@ -89,6 +103,14 @@ final class RemoteImageModel {
 		guard let finishedLoad, finishedLoad.key.fullSize == key.fullSize else { return nil }
 		guard case let .failure(error) = finishedLoad.result else { return nil }
 		return error
+	}
+
+	/// A loader of the app can throw its own `URLError`.
+	private func isConnectionFailure(_ error: any Error) -> Bool {
+		if case .connectionFailed = error as? ImageLoadingError {
+			return true
+		}
+		return error is URLError
 	}
 
 	private func result(of request: ImageRequest, with pipeline: ImagePipeline) async -> Result<DecodedImage, any Error> {
