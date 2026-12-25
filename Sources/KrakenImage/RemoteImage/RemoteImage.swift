@@ -19,8 +19,8 @@ import SwiftUI
 /// - A side that is not positive and finite means full size, so `.zero` before layout loads the full image.
 /// - A new target size during the first load keeps the download but decodes again, or does both again without a cache, so
 ///   do not change it at each step of a resize.
-/// - If the image needs more pixels later, it loads again. The old image stays until the new one arrives, and also if
-///   that load fails: the content gets no `.failure`.
+/// - If the image in memory or on the screen has too few pixels, it shows until a larger one arrives, and also if that
+///   load fails: the content gets no `.failure`.
 public struct RemoteImage<Content: View>: View {
 	private struct LoadID: Equatable {
 		let key: ImageKey?
@@ -64,6 +64,8 @@ public struct RemoteImage<Content: View>: View {
 			content(phase)
 		}
 		.task(id: LoadID(key: request.map(pipeline.key), attempt: model.attempt)) {
+			// Without the size of the view there is no request yet, and to load nil would remove the image that shows.
+			guard url == nil || request != nil else { return }
 			await model.load(request, with: pipeline)
 		}
 		.onGeometryChange(for: CGSize?.self) { [isMeasuring] in isMeasuring ? $0.size : nil } action: { size in

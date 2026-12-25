@@ -37,9 +37,8 @@ final class ImageStore {
 	}
 
 	private func insert(_ image: DecodedImage, for key: ImageKey) {
-		if let storedImage = imageOfAnySize(for: key), storedImage.width > image.width {
-			return
-		}
+		// Another load can have finished first with an image that also serves this request.
+		guard self.image(for: key) == nil else { return }
 		images.insert(image, for: key.fullSize)
 	}
 

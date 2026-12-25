@@ -125,21 +125,24 @@ struct RemoteImageAutomaticSizeTests {
 		#expect(loader.requestedURLs == [url])
 	}
 
-	@Test
-	func `Keeps the image when the target size goes away`() async throws {
+	@Test(arguments: [false, true])
+	func `Keeps the image when the target size goes away`(isCacheDisabled: Bool) async throws {
 		let loader = ImageDataLoaderSpy()
 		let sut = HostedScreen(url: url, targetSize: CGSize(width: 100, height: 50), loader: loader) { screen in
 			RemoteImage(url: screen.url, targetSize: screen.targetSize, label: Text(verbatim: "Cat"))
 				.frame(width: 100, height: 50)
+				.imageCacheDisabled(isCacheDisabled)
 		}
 		try #require(await loader.wait(for: .started(url)))
 		try loader.complete(with: TestImage.data(width: 100, height: 50))
 		try #require(await sut.view.waitForAccessibilityElement(labeled: "Cat"))
 
 		sut.screen.targetSize = nil
-		await layOut(sut, times: 20)
 
-		#expect(sut.view.accessibilityElements == [.init(role: .image, label: "Cat")])
+		for _ in 0 ..< 20 {
+			await layOut(sut, times: 1)
+			#expect(sut.view.accessibilityElements == [.init(role: .image, label: "Cat")])
+		}
 	}
 
 	@Test

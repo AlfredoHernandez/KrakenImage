@@ -44,6 +44,19 @@ struct ImagePipelineTests {
 		#expect(sut.cachedImage(for: request()) == nil)
 	}
 
+	@Test
+	func `Keeps a new image that is smaller on the server than the cached one`() async throws {
+		let (sut, loader) = makeSUT()
+		try await loadImage(targetSize: smallSize, on: sut, loader: loader)
+
+		let load = await startLoad(bigSize, on: sut)
+		try #require(await loader.wait(for: .started(url)))
+		try loader.complete(at: 1, with: imageData(width: 80))
+		try await #require(load.value.width == 80)
+
+		#expect(sut.cachedImage(for: request(bigSize))?.width == 80)
+	}
+
 	@Test(arguments: [nil, PixelSize(width: 1000, height: 1000)])
 	func `Delivers a cached image at its full size for any size`(targetSize: PixelSize?) async throws {
 		let (sut, loader) = makeSUT()
