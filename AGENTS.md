@@ -25,7 +25,7 @@ Open source Swift package that loads and shows web images in SwiftUI, with the `
   - `startWaiting` gives a `TestTask`. Use it instead of `Task`: a test that waits for `Task.value` hangs when the task never ends, instead of failing at its time limit.
   - `TaskExecutorSpy` counts the work that runs outside every actor. Tests with it need macOS 15 or later.
   - `HostedView` puts a SwiftUI view in a window that never shows, so its tasks and buttons work. `HostedScreen` adds values that the test can change. The tests that use them run only on macOS.
-- `Example/`: an iPhone and iPad app that uses the package from this folder, to try changes on a device. It is not part of the package. Xcode syncs its folder, so a new file needs no change in the project. Each screen has its own folder, and `Shared/` has the photos and the loader for previews. Its previews never use the network.
+- `Example/`: an iPhone and iPad app that uses the package from this folder, to try changes on a device. It is not part of the package. Xcode syncs its folder, so a new file needs no change in the project. Each screen has its own folder, and `Shared/` has the photos and `PreviewImageDataLoader`, so the previews of single screens need no network. The preview of `ExampleList` loads real photos when you open a screen in it. `RetryScreen` has no preview, because it sets its own loader. `Config.xcconfig` has the bundle ID, and an ignored `Local.xcconfig` can change it and set a team.
 
 ## Project commands
 
