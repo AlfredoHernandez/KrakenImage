@@ -17,6 +17,11 @@ struct AvatarView: View {
 }
 ```
 
+<p>
+	<img src="docs/images/photo-grid.jpg" width="240" alt="The Photo Grid screen of the example app, with rows of square photos">
+	<img src="docs/images/phases.jpg" width="240" alt="The Phases screen of the example app: a photo, and a message with a Reload button for one that did not load">
+</p>
+
 - Shows a spinner while the image loads and a button to try again if it fails, or your own views.
 - Decodes images outside the main thread and, if you want, only at the size at which they show.
 - Keeps images in memory and on disk. Views that ask for the same image share one download.
@@ -38,7 +43,7 @@ There is no release yet: version 1.0.0 is coming, and the API can change before 
 
 **In Xcode:** choose File > Add Package Dependencies, enter `https://github.com/AlfredoHernandez/KrakenImage.git`, and set the dependency rule to the branch `main`.
 
-**In `Package.swift`:** add the package, and the product to your target:
+**In `Package.swift`:** add the package, and the product to your target. The `platforms` of your package must be at least the ones above:
 
 ```swift
 dependencies: [
@@ -81,7 +86,7 @@ VoiceOver reads the `label`. Without one, the image is decorative and VoiceOver 
 
 ## Cache
 
-An image that already loaded shows at once, without the spinner.
+An image that is in memory shows at once, without the spinner.
 
 - **In memory:** the decoded images, up to a sixteenth of the memory of the device and never more than 256 MB. They do not follow the HTTP expiry, so give an image that changes a new URL.
 - **On disk:** the downloaded data, up to 200 MB, for as long as the HTTP cache headers say. Images larger than 10 MB are not stored on disk.
@@ -185,12 +190,14 @@ ProfileView()
 	.imageDataLoader(AuthorizedImageDataLoader(host: "images.example.com", token: token))
 ```
 
-- **Equality:** images and downloads are shared only between loaders that are equal. Two of these are equal when they have the same host and token, so a new token never shows the images of the old one. A class or an actor is equal only to itself: keep one instance, and do not create it in `body`.
+- **Equality:** images and downloads are shared only between loaders that are equal. Two of these are equal when they have the same host and token, so a new token does not get the images of the old one from the cache. A class or an actor is equal only to itself: keep one instance, and do not create it in `body`.
+- **Images on screen:** a new loader does not change the images that already show. When the user changes, also give the view a new `id`, such as the ID of the user.
+- **Redirects:** `URLSession` does not send the authorization header again after a redirect.
 - **Cache:** your loader gets the cache in memory and the shared downloads. The cache on disk belongs to the default loader, `URLSessionImageDataLoader()`. This example turns off the HTTP cache of its session, because `ImageCache` does not clear it.
 
 ## Example app
 
-Open `Example/KrakenImageExample.xcodeproj` in Xcode and run it on an iPhone or iPad simulator. The [example's README](Example/README.md) says what each screen shows.
+Open `Example/KrakenImageExample.xcodeproj` in Xcode and run it on an iPhone or iPad simulator. The [example's README](Example/README.md) says what each screen shows. Its photos, also in the screenshots above, come from [Lorem Picsum](https://picsum.photos), which takes them from [Unsplash](https://unsplash.com/license).
 
 ## More
 
