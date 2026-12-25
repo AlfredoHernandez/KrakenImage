@@ -6,7 +6,7 @@ Load images from the web and show them in SwiftUI.
 
 ``RemoteImage`` loads an image from a URL and shows it. While the image loads it shows a spinner, and if the load fails, a button to try again. You can use your own views instead.
 
-Images decode outside the main thread and stay in ``ImageCache``, so they show at once the next time.
+Images decode outside the main thread. ``ImageCache`` keeps them, and the ones in memory show at once the next time.
 
 ## Topics
 

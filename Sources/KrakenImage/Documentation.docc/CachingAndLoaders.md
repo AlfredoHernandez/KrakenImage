@@ -72,7 +72,7 @@ struct SmallImageDataLoader: ImageDataLoader {
 The cache compares loaders:
 
 - Equal loaders share their images and downloads. Two values of this type are equal when they have the same width.
-- Different loaders never share them. A different loader also restarts the loads that have not finished, and tries the failed ones again.
+- Different loaders never share them. A different loader also restarts the loads that have not finished, and tries the failed ones again. The images that already show stay, until their view gets a new identity.
 - A class or an actor is equal only to itself. Keep one instance, such as in a `@State` property: a new one in each `body` finds nothing in the cache.
 
 If your loader has its own `URLSession`, that session decides what it stores, and ``ImageCache`` does not clear it.
