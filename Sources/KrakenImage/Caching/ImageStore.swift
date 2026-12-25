@@ -8,13 +8,15 @@ import Foundation
 @MainActor
 final class ImageStore {
 	private let images: any ImageMemoryCache
-	private var storedResponses: StoredResponses
-	private let downloads = SharedTasks<ImageKey, Data>()
+	private let storedResponses: StoredResponses
+	private let generation: Int
+	private let downloads = SharedTasks<ImageKey, StoredResponses.Download>()
 	private let loads = SharedTasks<ImageKey, CGImage>()
 
-	init(images: any ImageMemoryCache, usesStoredResponses: Bool) {
+	init(images: any ImageMemoryCache, storedResponses: StoredResponses) {
 		self.images = images
-		storedResponses = StoredResponses(areUsedByDefault: usesStoredResponses)
+		self.storedResponses = storedResponses
+		generation = storedResponses.generation
 	}
 
 	func image(for key: ImageKey) -> CGImage? {
@@ -33,18 +35,15 @@ final class ImageStore {
 	}
 
 	private func downloadImage(for key: ImageKey) async throws -> CGImage {
-		let url = key.request.url
+		let download = try await downloads.value(for: key.fullSize) { [self] in
+			try await storedResponses.download(key.request.url, with: key.loader, generation: generation)
+		}
 		do {
-			let data = try await downloads.value(for: key.fullSize) { [self] in
-				try await HTTPCaching.$current.withValue(storedResponses.caching(for: url)) {
-					try await key.loader.data(from: url)
-				}
-			}
-			let image = try await ImageDecoder.decode(data, covering: key.request.targetSize)
-			storedResponses.setUsed(true, for: url)
+			let image = try await ImageDecoder.decode(download.data, covering: key.request.targetSize)
+			storedResponses.accept(download)
 			return image
 		} catch where !(error is CancellationError) {
-			storedResponses.setUsed(false, for: url)
+			storedResponses.reject(download)
 			throw error
 		}
 	}

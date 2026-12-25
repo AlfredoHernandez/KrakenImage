@@ -17,19 +17,18 @@ public final class ImageCache {
 
 	/// To clear the cache is to replace the store, so a load that is still running cannot fill the new one.
 	private(set) var store: ImageStore
-	private let diskCache: URLCache?
+	private let storedResponses: StoredResponses
 	private let makeMemoryCache: @MainActor () -> any ImageMemoryCache
 
 	init(diskCache: URLCache?, makeMemoryCache: @escaping @MainActor () -> any ImageMemoryCache) {
-		self.diskCache = diskCache
+		storedResponses = StoredResponses(cache: diskCache)
 		self.makeMemoryCache = makeMemoryCache
-		store = ImageStore(images: makeMemoryCache(), usesStoredResponses: true)
+		store = ImageStore(images: makeMemoryCache(), storedResponses: storedResponses)
 	}
 
 	/// The images that already show stay. A loader with its own `URLSession` keeps the HTTP cache of that session.
 	public func removeAll() {
-		// URLCache deletes its responses some time after this call, so until then it could still serve them.
-		store = ImageStore(images: makeMemoryCache(), usesStoredResponses: false)
-		diskCache?.removeAllCachedResponses()
+		storedResponses.removeAll()
+		store = ImageStore(images: makeMemoryCache(), storedResponses: storedResponses)
 	}
 }

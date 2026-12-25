@@ -6,7 +6,7 @@
 import CoreGraphics
 import Foundation
 
-/// Keeps every image. `NSCache` does not when the Mac that runs the tests needs memory.
+/// Never drops an image, unlike `NSCache`.
 final class ImageMemoryCacheFake: ImageMemoryCache {
 	private var images = [ImageKey: CGImage]()
 
@@ -17,6 +17,14 @@ final class ImageMemoryCacheFake: ImageMemoryCache {
 	func insert(_ image: CGImage, for key: ImageKey) {
 		images[key] = image
 	}
+}
+
+struct ForgetfulMemoryCache: ImageMemoryCache {
+	func image(for _: ImageKey) -> CGImage? {
+		nil
+	}
+
+	func insert(_: CGImage, for _: ImageKey) {}
 }
 
 extension ImageCache {

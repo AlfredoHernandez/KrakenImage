@@ -103,26 +103,3 @@ private final class URLCacheSpy: URLCache, @unchecked Sendable {
 		removals.withLock { $0 += 1 }
 	}
 }
-
-private struct ForgetfulMemoryCache: ImageMemoryCache {
-	func image(for _: ImageKey) -> CGImage? {
-		nil
-	}
-
-	func insert(_: CGImage, for _: ImageKey) {}
-}
-
-@MainActor
-private final class HTTPCachingRecorder: ImageDataLoader {
-	var data = Data()
-	var error: (any Error)?
-	private(set) var recorded = [HTTPCaching]()
-
-	func data(from _: URL) async throws -> Data {
-		recorded.append(HTTPCaching.current)
-		if let error {
-			throw error
-		}
-		return data
-	}
-}

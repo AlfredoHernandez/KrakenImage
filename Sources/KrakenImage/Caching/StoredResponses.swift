@@ -4,25 +4,94 @@
 
 import Foundation
 
-/// Which URLs may use the response in the HTTP cache. A URL whose load failed may not, because `URLCache` also stores
-/// error pages, and trying again would only read the same one.
-struct StoredResponses {
-	let areUsedByDefault: Bool
-	private var exceptions = Set<URL>()
-
-	init(areUsedByDefault: Bool) {
-		self.areUsedByDefault = areUsedByDefault
+/// The responses in the HTTP cache, and which of them a load may use.
+@MainActor
+final class StoredResponses {
+	struct Download {
+		let data: Data
+		fileprivate let url: URL
+		fileprivate let usableResponses: UsableResponses
 	}
 
-	func caching(for url: URL) -> HTTPCaching {
-		exceptions.contains(url) == areUsedByDefault ? .reload : .standard
-	}
+	/// `URLCache` removes a response some time after it is asked to, so until then it could still serve it.
+	@MainActor
+	fileprivate final class UsableResponses {
+		private let areUsableByDefault: Bool
+		private var exceptions = Set<URL>()
 
-	mutating func setUsed(_ isUsed: Bool, for url: URL) {
-		if isUsed == areUsedByDefault {
-			exceptions.remove(url)
-		} else {
-			exceptions.insert(url)
+		init(areUsableByDefault: Bool) {
+			self.areUsableByDefault = areUsableByDefault
 		}
+
+		func contains(_ url: URL) -> Bool {
+			exceptions.contains(url) != areUsableByDefault
+		}
+
+		func set(_ isUsable: Bool, for url: URL) {
+			if isUsable == areUsableByDefault {
+				exceptions.remove(url)
+			} else {
+				exceptions.insert(url)
+			}
+		}
+	}
+
+	let cache: URLCache?
+	/// How many times the cache was cleared.
+	private(set) var generation = 0
+	private var runningGenerations = [Int]()
+	private var usableResponses = UsableResponses(areUsableByDefault: true)
+
+	init(cache: URLCache?) {
+		self.cache = cache
+	}
+
+	func removeAll() {
+		generation += 1
+		removeStoredResponses()
+	}
+
+	/// - Parameter generation: The one when the caller was created, which can be older than the last clear.
+	func download(_ url: URL, with loader: any ImageDataLoader, generation: Int) async throws -> Download {
+		let usableResponses = usableResponses
+		let caching = caching(for: url)
+		runningGenerations.append(generation)
+		defer { endDownload(of: generation) }
+		do {
+			let data = try await HTTPCaching.$current.withValue(caching) { try await loader.data(from: url) }
+			return Download(data: data, url: url, usableResponses: usableResponses)
+		} catch where !(error is CancellationError) {
+			usableResponses.set(false, for: url)
+			throw error
+		}
+	}
+
+	func accept(_ download: Download) {
+		download.usableResponses.set(true, for: download.url)
+	}
+
+	func reject(_ download: Download) {
+		download.usableResponses.set(false, for: download.url)
+	}
+
+	private func caching(for url: URL) -> HTTPCaching {
+		let isOldDownloadRunning = runningGenerations.contains { $0 != generation }
+		return usableResponses.contains(url) && !isOldDownloadRunning ? .standard : .reload
+	}
+
+	/// `URLSession` stores a response before it delivers it, so one from before the last clear can be on disk again. A
+	/// redirect can store it under any URL.
+	private func endDownload(of downloadGeneration: Int) {
+		if let index = runningGenerations.firstIndex(of: downloadGeneration) {
+			runningGenerations.remove(at: index)
+		}
+		if downloadGeneration != generation {
+			removeStoredResponses()
+		}
+	}
+
+	private func removeStoredResponses() {
+		usableResponses = UsableResponses(areUsableByDefault: false)
+		cache?.removeAllCachedResponses()
 	}
 }
