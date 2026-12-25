@@ -6,6 +6,7 @@ import Foundation
 import KrakenImage
 import Testing
 
+@Suite(.timeLimit(.minutes(1)))
 struct URLSessionImageDataLoaderTests {
 	@Test(arguments: [200, 204, 299])
 	func `Delivers data on a successful status code`(status: Int) async throws {
@@ -103,7 +104,7 @@ struct URLSessionImageDataLoaderTests {
 		}
 	}
 
-	@Test(.timeLimit(.minutes(1)))
+	@Test
 	func `Cancels the request and throws cancellation when the task is cancelled in flight`() async throws {
 		let (url, events) = try URLProtocolStub.makeURL(responding: .pending)
 		let (sut, _) = makeSUT()
@@ -126,10 +127,10 @@ struct URLSessionImageDataLoaderTests {
 		let (url, _) = try URLProtocolStub.makeURL(responding: .http(status: 200, data: anyData()))
 		let (sut, _) = makeSUT()
 
-		let load = Task {
+		let load = TestTask(Task {
 			withUnsafeCurrentTask { $0?.cancel() }
 			return try await sut.data(from: url)
-		}
+		})
 
 		await #expect(throws: CancellationError.self) {
 			try await load.value
@@ -150,7 +151,7 @@ struct URLSessionImageDataLoaderTests {
 		#expect(load.isCancelled)
 	}
 
-	@Test(.timeLimit(.minutes(1)))
+	@Test
 	func `Throws a cancelled connection when the session is invalidated in flight`() async throws {
 		let (url, events) = try URLProtocolStub.makeURL(responding: .pending)
 		let (sut, session) = makeSUT()
@@ -173,11 +174,11 @@ struct URLSessionImageDataLoaderTests {
 		return (URLSessionImageDataLoader(session: session), session)
 	}
 
-	private func makeLoad(of url: URL, with sut: URLSessionImageDataLoader) -> Task<Data, any Error> {
-		Task {
+	private func makeLoad(of url: URL, with sut: URLSessionImageDataLoader) -> TestTask<Data> {
+		TestTask(Task {
 			defer { URLProtocolStub.finishEventsUnlessStarted(for: url) }
 			return try await sut.data(from: url)
-		}
+		})
 	}
 
 	private func temporaryFileURL() -> URL {

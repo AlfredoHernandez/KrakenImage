@@ -56,8 +56,7 @@ struct RemoteImageTests {
 
 		sut.screen.url = newURL
 
-		try #require(await loader.wait(for: .cancelled(oldURL)))
-		try #require(await loader.wait(for: .started(newURL)))
+		try #require(await loader.wait(forAll: [.cancelled(oldURL), .started(newURL)]))
 		loader.complete(at: 0, with: CancellationError())
 		try loader.complete(at: 1, with: TestImage.data())
 		#expect(await phases.wait(for: .success))
@@ -76,42 +75,78 @@ struct RemoteImageTests {
 	}
 
 	@Test
-	func `A new loader does not restart a load in flight, and retry uses it`() async throws {
+	func `A different loader restarts a load in flight`() async throws {
 		let url = try anyURL()
 		let newLoader = ImageDataLoaderSpy()
 		let (sut, oldLoader, phases) = makeSUT(url: url)
 		try #require(await oldLoader.wait(for: .started(url)))
-		try #require(await phases.wait(for: .loading))
 
 		sut.screen.loader = newLoader
-		try #require(await phases.wait(for: .loading))
-		oldLoader.complete(with: ImageLoadingError.emptyData)
 
-		try #require(await phases.wait(for: .failure))
-		#expect(newLoader.requestedURLs.isEmpty)
-		phases.retry()
+		try #require(await oldLoader.wait(for: .cancelled(url)))
 		try #require(await newLoader.wait(for: .started(url)))
-		try newLoader.complete(with: TestImage.data())
-		#expect(await phases.wait(for: .success))
-		#expect(oldLoader.requestedURLs == [url])
+		try oldLoader.complete(with: TestImage.data(width: 40))
+		try newLoader.complete(with: TestImage.data(width: 60))
+		try #require(await phases.wait(for: .success))
+		#expect(phases.imageSize?.width == 60)
 	}
 
 	@Test
-	func `A new loader does not retry a failed image`() async throws {
+	func `A different loader tries a failed image again`() async throws {
 		let url = try anyURL()
-		let newLoaders = [ImageDataLoaderSpy(), ImageDataLoaderSpy()]
+		let newLoader = ImageDataLoaderSpy()
 		let (sut, oldLoader, phases) = makeSUT(url: url)
 		try #require(await oldLoader.wait(for: .started(url)))
 		oldLoader.complete(with: ImageLoadingError.emptyData)
 		try #require(await phases.wait(for: .failure))
 
-		// The second change shows the failure again only if the first one started no load.
+		sut.screen.loader = newLoader
+
+		try #require(await newLoader.wait(for: .started(url)))
+		try newLoader.complete(with: TestImage.data())
+		#expect(await phases.wait(for: .success))
+	}
+
+	@Test
+	func `A different loader keeps an image that shows`() async throws {
+		let url = try anyURL()
+		let newLoaders = [ImageDataLoaderSpy(), ImageDataLoaderSpy()]
+		let (sut, oldLoader, phases) = makeSUT(url: url)
+		try #require(await oldLoader.wait(for: .started(url)))
+		try oldLoader.complete(with: TestImage.data())
+		try #require(await phases.wait(for: .success))
+		let earlierPhases = phases.recordedNames.count
+
+		// A load of the first loader would start before the phase that the second one records.
 		for newLoader in newLoaders {
 			sut.screen.loader = newLoader
-			try #require(await phases.wait(for: .failure))
+			try #require(await phases.wait(for: .success))
 		}
 
-		#expect(newLoaders.map(\.requestedURLs) == [[], []])
+		#expect(phases.recordedNames.dropFirst(earlierPhases).allSatisfy { $0 == .success })
+		#expect(newLoaders[0].requestedURLs.isEmpty)
+	}
+
+	@Test
+	func `An equal loader restarts nothing`() async throws {
+		let url = try anyURL()
+		let spy = ImageDataLoaderSpy()
+		let phases = PhaseRecorder()
+		let sut = HostedScreen(url: url, loader: ImageDataLoaderWrapper(loader: spy)) { screen in
+			RemoteImage(url: screen.url) { phases.record($0) }.imageCacheDisabled()
+		}
+		try #require(await spy.wait(for: .started(url)))
+		let earlierPhases = phases.recordedNames.count
+
+		sut.screen.loader = ImageDataLoaderWrapper(loader: spy)
+		// SwiftUI skips the update of a view whose environment stays equal.
+		sut.screen.displayScale = 2
+		sut.view.layOut()
+		try #require(phases.recordedNames.count > earlierPhases)
+		try spy.complete(with: TestImage.data())
+
+		#expect(await phases.wait(for: .success))
+		#expect(spy.requestedURLs == [url])
 	}
 
 	@Test
@@ -159,51 +194,49 @@ struct RemoteImageTests {
 		let url = try anyURL()
 		let loader = ImageDataLoaderSpy()
 		let phases = PhaseRecorder()
-		let sut = HostedView {
-			RemoteImage(url: url, label: label.map { Text(verbatim: $0) }) { phase in
+		let sut = HostedScreen(url: url, loader: loader) { screen in
+			RemoteImage(url: screen.url, label: label.map { Text(verbatim: $0) }) { phase in
 				phases.record(phase).accessibilityHidden(true)
 				if case let .success(image) = phase {
 					image
 				}
 			}
-			.imageDataLoader(loader)
 		}
 		try #require(await loader.wait(for: .started(url)))
 		try loader.complete(with: TestImage.data())
 
 		try #require(await phases.wait(for: .success))
 
-		#expect(sut.accessibilityElements == expected)
+		#expect(sut.view.accessibilityElements == expected)
 	}
 
 	@Test
 	func `The image of the default content has the label`() async throws {
 		let url = try anyURL()
 		let loader = ImageDataLoaderSpy()
-		let sut = HostedView {
-			RemoteImage(url: url, label: Text(verbatim: "Cat")).imageDataLoader(loader)
+		let sut = HostedScreen(url: url, loader: loader) { screen in
+			RemoteImage(url: screen.url, label: Text(verbatim: "Cat"))
 		}
 		try #require(await loader.wait(for: .started(url)))
 
 		try loader.complete(with: TestImage.data())
 
-		#expect(await sut.waitForAccessibilityElement(labeled: "Cat"))
+		#expect(await sut.view.waitForAccessibilityElement(labeled: "Cat"))
 	}
 
 	@Test
 	func `The failure of the default content has the label`() async throws {
 		let url = try anyURL()
 		let loader = ImageDataLoaderSpy()
-		let sut = HostedView {
-			RemoteImage(url: url, label: Text(verbatim: "Cat"))
-				.imageDataLoader(loader)
+		let sut = HostedScreen(url: url, loader: loader) { screen in
+			RemoteImage(url: screen.url, label: Text(verbatim: "Cat"))
 				.environment(\.locale, Locale(identifier: "en"))
 		}
 		try #require(await loader.wait(for: .started(url)))
 
 		loader.complete(with: ImageLoadingError.emptyData)
 
-		#expect(await sut.waitForAccessibilityElement(labeled: "Cat: image not loaded, try again"))
+		#expect(await sut.view.waitForAccessibilityElement(labeled: "Cat: image not loaded, try again"))
 	}
 
 	@Test(arguments: [1, 3] as [CGFloat])
@@ -271,23 +304,6 @@ struct RemoteImageTests {
 	}
 
 	@Test
-	func `Starts the first load again when the target size changes`() async throws {
-		let url = try anyURL()
-		let (sut, loader, phases) = makeSUT(url: url, targetSize: CGSize(width: 10, height: 10))
-		try #require(await loader.wait(for: .started(url)))
-
-		sut.screen.targetSize = CGSize(width: 20, height: 20)
-
-		try #require(await loader.wait(for: .cancelled(url)))
-		try #require(await loader.wait(for: .started(url)))
-		loader.complete(at: 0, with: CancellationError())
-		try loader.complete(at: 1, with: TestImage.data(width: 400, height: 200))
-		try #require(await phases.wait(for: .success))
-		#expect(phases.imageSize == CGSize(width: 40, height: 20))
-		#expect(!phases.recordedNames.contains(.failure))
-	}
-
-	@Test
 	func `The default content loads again for a bigger target size`() async throws {
 		let url = try anyURL()
 		let loader = ImageDataLoaderSpy()
@@ -323,114 +339,11 @@ struct RemoteImageTests {
 	}
 }
 
-@MainActor
-private final class PhaseRecorder {
-	enum Name: Equatable {
-		case empty
-		case loading
-		case success
-		case failure
-	}
+private struct ImageDataLoaderWrapper: ImageDataLoader {
+	let loader: ImageDataLoaderSpy
 
-	private let names: AsyncStream<Name>
-	private let namesContinuation: AsyncStream<Name>.Continuation
-	private(set) var recordedNames = [Name]()
-	private(set) var retry: @MainActor () -> Void = {}
-	private var image: Image?
-
-	init() {
-		(names, namesContinuation) = AsyncStream.makeStream()
-	}
-
-	func record(_ phase: RemoteImagePhase) -> Text {
-		switch phase {
-		case .empty: append(.empty)
-
-		case .loading: append(.loading)
-
-		case let .success(image):
-			self.image = image
-			append(.success)
-
-		case let .failure(_, retry):
-			self.retry = retry
-			append(.failure)
-		}
-		return Text(verbatim: "Phase")
-	}
-
-	private func append(_ name: Name) {
-		recordedNames.append(name)
-		namesContinuation.yield(name)
-	}
-
-	/// The size in points that the image has when it is not resizable.
-	var imageSize: CGSize? {
-		image.map { NSHostingController(rootView: $0).view.fittingSize }
-	}
-
-	func waitForImage(of size: CGSize) async -> Bool {
-		for await name in names where name == .success {
-			if imageSize == size {
-				return true
-			}
-		}
-		return false
-	}
-
-	func wait(for expected: Name) async -> Bool {
-		for await name in names where name == expected {
-			return true
-		}
-		return false
-	}
-}
-
-@MainActor
-@Observable
-private final class Screen {
-	var url: URL?
-	var targetSize: CGSize?
-	var displayScale: CGFloat
-	var loader: any ImageDataLoader
-	var isShown = true
-
-	init(url: URL?, targetSize: CGSize?, displayScale: CGFloat, loader: any ImageDataLoader) {
-		self.url = url
-		self.targetSize = targetSize
-		self.displayScale = displayScale
-		self.loader = loader
-	}
-}
-
-@MainActor
-private final class HostedScreen {
-	let screen: Screen
-	let view: HostedView
-
-	init(
-		url: URL?,
-		targetSize: CGSize? = nil,
-		displayScale: CGFloat = 1,
-		loader: any ImageDataLoader,
-		@ViewBuilder content: @escaping (Screen) -> some View,
-	) {
-		let screen = Screen(url: url, targetSize: targetSize, displayScale: displayScale, loader: loader)
-		self.screen = screen
-		view = HostedView { ScreenView(screen: screen, content: content) }
-	}
-}
-
-private struct ScreenView<Content: View>: View {
-	let screen: Screen
-	@ViewBuilder let content: (Screen) -> Content
-
-	var body: some View {
-		if screen.isShown {
-			content(screen)
-				.imageDataLoader(screen.loader)
-				.environment(\.displayScale, screen.displayScale)
-		}
+	func data(from url: URL) async throws -> Data {
+		try await loader.data(from: url)
 	}
 }
 #endif

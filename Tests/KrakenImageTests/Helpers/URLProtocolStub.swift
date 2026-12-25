@@ -8,7 +8,8 @@ import Testing
 
 final class URLProtocolStub: URLProtocol {
 	enum Response: Sendable {
-		case http(status: Int, data: Data)
+		/// With a final URL, the response is the one after a redirect.
+		case http(status: Int, data: Data, finalURL: URL? = nil)
 		case failure(any Error)
 		case pending
 	}
@@ -21,7 +22,11 @@ final class URLProtocolStub: URLProtocol {
 	private struct Registration: Sendable {
 		let response: Response
 		let events: AsyncStream<Event>.Continuation
-		var hasStarted = false
+		var cachePolicies = [URLRequest.CachePolicy]()
+
+		var hasStarted: Bool {
+			!cachePolicies.isEmpty
+		}
 	}
 
 	private static let registrations = OSAllocatedUnfairLock(initialState: [URL: Registration]())
@@ -31,6 +36,10 @@ final class URLProtocolStub: URLProtocol {
 		let (events, continuation) = AsyncStream.makeStream(of: Event.self)
 		registrations.withLock { $0[url] = Registration(response: response, events: continuation) }
 		return (url, events)
+	}
+
+	static func cachePolicies(for url: URL) -> [URLRequest.CachePolicy] {
+		registrations.withLock { $0[url]?.cachePolicies ?? [] }
 	}
 
 	/// Lets a waiting test fail at once when the load ends without a request. After a start it does
@@ -51,14 +60,14 @@ final class URLProtocolStub: URLProtocol {
 	}
 
 	override func startLoading() {
-		guard let url = request.url, let response = Self.start(url) else {
+		guard let url = request.url, let response = Self.start(url, cachePolicy: request.cachePolicy) else {
 			client?.urlProtocol(self, didFailWithError: URLError(.unsupportedURL))
 			return
 		}
 
 		switch response {
-		case let .http(status, data):
-			send(status: status, data: data, from: url)
+		case let .http(status, data, finalURL):
+			send(status: status, data: data, from: finalURL ?? url)
 		case let .failure(error):
 			client?.urlProtocol(self, didFailWithError: error)
 		case .pending:
@@ -71,9 +80,9 @@ final class URLProtocolStub: URLProtocol {
 		Self.registrations.withLock { _ = $0[url]?.events.yield(.stopped) }
 	}
 
-	private static func start(_ url: URL) -> Response? {
+	private static func start(_ url: URL, cachePolicy: URLRequest.CachePolicy) -> Response? {
 		registrations.withLock { registrations in
-			registrations[url]?.hasStarted = true
+			registrations[url]?.cachePolicies.append(cachePolicy)
 			registrations[url]?.events.yield(.started)
 			return registrations[url]?.response
 		}

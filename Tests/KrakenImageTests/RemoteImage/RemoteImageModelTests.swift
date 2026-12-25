@@ -11,6 +11,8 @@ import Testing
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
 struct RemoteImageModelTests {
+	private let loader = ImageDataLoaderSpy()
+
 	@Test
 	func `Is empty and requests nothing without a URL`() async {
 		let (sut, loader) = makeSUT()
@@ -37,7 +39,7 @@ struct RemoteImageModelTests {
 
 		#expect(shownState(of: sut, for: url) == .loading)
 		try loader.complete(with: imageData())
-		await load.value
+		try await load.value
 	}
 
 	@Test
@@ -46,7 +48,7 @@ struct RemoteImageModelTests {
 		let (sut, loader) = makeSUT()
 		let hasChanged = OSAllocatedUnfairLock(initialState: false)
 		withObservationTracking {
-			_ = sut.state(for: url)
+			_ = sut.state(for: url, with: loader)
 		} onChange: {
 			hasChanged.withLock { $0 = true }
 		}
@@ -54,7 +56,7 @@ struct RemoteImageModelTests {
 		let load = try await startLoad(of: url, on: sut, with: loader)
 		let hasChangedAtStart = hasChanged.withLock { $0 }
 		try loader.complete(with: imageData())
-		await load.value
+		try await load.value
 		let hasChangedAtEnd = hasChanged.withLock { $0 }
 
 		#expect(!hasChangedAtStart)
@@ -68,7 +70,7 @@ struct RemoteImageModelTests {
 
 		let load = try await startLoad(of: url, on: sut, with: loader)
 		try loader.complete(with: imageData(width: 40))
-		await load.value
+		try await load.value
 
 		#expect(shownState(of: sut, for: url) == .loaded(width: 40))
 	}
@@ -80,7 +82,7 @@ struct RemoteImageModelTests {
 
 		let load = try await startLoad(of: url, on: sut, with: loader)
 		loader.complete(with: ImageLoadingError.unexpectedStatusCode(404))
-		await load.value
+		try await load.value
 
 		#expect(shownState(of: sut, for: url) == .failed(.unexpectedStatusCode(404)))
 	}
@@ -92,7 +94,7 @@ struct RemoteImageModelTests {
 
 		let load = try await startLoad(of: url, on: sut, with: loader)
 		loader.complete(with: Data("not-an-image".utf8))
-		await load.value
+		try await load.value
 
 		#expect(shownState(of: sut, for: url) == .failed(.invalidImageData))
 	}
@@ -119,7 +121,7 @@ struct RemoteImageModelTests {
 
 		let load = try await startLoad(of: url, on: sut, with: loader)
 		try loader.complete(at: 1, with: imageData(width: 40))
-		await load.value
+		try await load.value
 
 		#expect(shownState(of: sut, for: url) == .loaded(width: 40))
 	}
@@ -130,7 +132,7 @@ struct RemoteImageModelTests {
 		let (sut, loader) = makeSUT()
 		let load = try await startLoad(of: url, on: sut, with: loader)
 		try loader.complete(with: imageData(width: 40))
-		await load.value
+		try await load.value
 		let attempt = sut.attempt
 
 		sut.retry()
@@ -150,7 +152,7 @@ struct RemoteImageModelTests {
 
 		#expect(sut.attempt == attempt)
 		try loader.complete(with: imageData())
-		await load.value
+		try await load.value
 	}
 
 	@Test
@@ -160,7 +162,7 @@ struct RemoteImageModelTests {
 
 		let load = try await startLoad(of: oldURL, on: sut, with: loader)
 		try loader.complete(with: imageData())
-		await load.value
+		try await load.value
 
 		#expect(shownState(of: sut, for: newURL) == .loading)
 		#expect(shownState(of: sut, for: nil) == .empty)
@@ -173,10 +175,10 @@ struct RemoteImageModelTests {
 		let oldLoad = try await startLoad(of: oldURL, on: sut, with: loader)
 		let newLoad = try await startLoad(of: newURL, on: sut, with: loader)
 		try loader.complete(at: 1, with: imageData(width: 60))
-		await newLoad.value
+		try await newLoad.value
 
 		try loader.complete(at: 0, with: imageData(width: 40))
-		await oldLoad.value
+		try await oldLoad.value
 
 		#expect(shownState(of: sut, for: newURL) == .loaded(width: 60))
 	}
@@ -188,10 +190,10 @@ struct RemoteImageModelTests {
 		let oldLoad = try await startLoad(of: url, on: sut, with: loader)
 		let newLoad = try await startLoad(of: url, on: sut, with: loader)
 		try loader.complete(at: 1, with: imageData(width: 60))
-		await newLoad.value
+		try await newLoad.value
 
 		loader.complete(at: 0, with: ImageLoadingError.emptyData)
-		await oldLoad.value
+		try await oldLoad.value
 
 		#expect(shownState(of: sut, for: url) == .loaded(width: 60))
 	}
@@ -204,11 +206,11 @@ struct RemoteImageModelTests {
 		let newLoad = try await startLoad(of: url, on: sut, with: loader)
 
 		loader.complete(at: 0, with: ImageLoadingError.emptyData)
-		await oldLoad.value
+		try await oldLoad.value
 
 		#expect(shownState(of: sut, for: url) == .loading)
 		try loader.complete(at: 1, with: imageData(width: 60))
-		await newLoad.value
+		try await newLoad.value
 		#expect(shownState(of: sut, for: url) == .loaded(width: 60))
 	}
 
@@ -220,7 +222,7 @@ struct RemoteImageModelTests {
 		await sut.load(nil, with: loader)
 
 		try loader.complete(with: imageData())
-		await oldLoad.value
+		try await oldLoad.value
 
 		#expect(shownState(of: sut, for: url) == .loading)
 	}
@@ -233,7 +235,7 @@ struct RemoteImageModelTests {
 
 		load.cancel()
 		loader.complete(with: error)
-		await load.value
+		try await load.value
 
 		#expect(shownState(of: sut, for: url) == .loading)
 	}
@@ -245,7 +247,7 @@ struct RemoteImageModelTests {
 
 		let load = try await startLoad(of: url, on: sut, with: loader)
 		loader.complete(with: CancellationError())
-		await load.value
+		try await load.value
 
 		#expect(shownState(of: sut, for: url) == .failed(nil))
 	}
@@ -257,11 +259,11 @@ struct RemoteImageModelTests {
 		let cancelledLoad = try await startLoad(of: url, on: sut, with: loader)
 		cancelledLoad.cancel()
 		loader.complete(with: CancellationError())
-		await cancelledLoad.value
+		try await cancelledLoad.value
 
 		let load = try await startLoad(of: url, on: sut, with: loader)
 		try loader.complete(at: 1, with: imageData(width: 40))
-		await load.value
+		try await load.value
 
 		#expect(shownState(of: sut, for: url) == .loaded(width: 40))
 	}
@@ -276,7 +278,7 @@ struct RemoteImageModelTests {
 
 		#expect(shownState(of: sut, for: url) == .loading)
 		try loader.complete(at: 1, with: imageData())
-		await load.value
+		try await load.value
 	}
 
 	@Test
@@ -285,7 +287,7 @@ struct RemoteImageModelTests {
 		let (sut, loader) = makeSUT()
 		let firstLoad = try await startLoad(of: url, on: sut, with: loader)
 		try loader.complete(with: imageData(width: 40))
-		await firstLoad.value
+		try await firstLoad.value
 
 		try await sut.load(ImageRequest(url: url, targetSize: nil), with: ImageDataLoaderStub(data: imageData(width: 60)))
 
@@ -312,7 +314,7 @@ struct RemoteImageModelTests {
 
 		#expect(shownState(of: sut, for: url) == .loaded(width: 100))
 		try loader.complete(at: 1, with: imageData(width: 400, height: 200))
-		await load.value
+		try await load.value
 		#expect(shownState(of: sut, for: url) == .loaded(width: expectedWidth))
 	}
 
@@ -323,12 +325,12 @@ struct RemoteImageModelTests {
 		let (sut, loader) = makeSUT()
 		let firstLoad = try await startLoad(of: url, targetSize: .init(width: 700, height: 100), on: sut, with: loader)
 		loader.complete(with: data)
-		await firstLoad.value
+		try await firstLoad.value
 		try #require(shownState(of: sut, for: url) == .loaded(width: 700))
 
 		let load = try await startLoad(of: url, targetSize: .init(width: 900, height: 100), on: sut, with: loader)
 		loader.complete(at: 1, with: data)
-		await load.value
+		try await load.value
 
 		#expect(shownState(of: sut, for: url) == .loaded(width: 800))
 	}
@@ -367,12 +369,12 @@ struct RemoteImageModelTests {
 
 		let failedLoad = try await startLoad(of: url, targetSize: biggerSize, on: sut, with: loader)
 		loader.complete(at: 1, with: ImageLoadingError.emptyData)
-		await failedLoad.value
+		try await failedLoad.value
 		#expect(shownState(of: sut, for: url) == .loaded(width: 100))
 
 		let load = try await startLoad(of: url, targetSize: biggerSize, on: sut, with: loader)
 		try loader.complete(at: 2, with: imageData(width: 400, height: 200))
-		await load.value
+		try await load.value
 		#expect(shownState(of: sut, for: url) == .loaded(width: 200))
 	}
 
@@ -387,7 +389,7 @@ struct RemoteImageModelTests {
 		#expect(shownState(of: sut, for: newURL) == .loading)
 		#expect(shownState(of: sut, for: oldURL) == .loading)
 		loader.complete(at: 1, with: ImageLoadingError.emptyData)
-		await load.value
+		try await load.value
 		#expect(shownState(of: sut, for: newURL) == .failed(.emptyData))
 	}
 
@@ -401,7 +403,7 @@ struct RemoteImageModelTests {
 		try await sut.load(ImageRequest(url: url, targetSize: smallSize), with: ImageDataLoaderStub(data: imageData(width: 60)))
 
 		try loader.complete(at: 1, with: imageData(width: 400, height: 200))
-		await oldLoad.value
+		try await oldLoad.value
 
 		#expect(shownState(of: sut, for: url) == .loaded(width: 100))
 	}
@@ -415,7 +417,7 @@ struct RemoteImageModelTests {
 	}
 
 	private func makeSUT() -> (sut: RemoteImageModel, loader: ImageDataLoaderSpy) {
-		(RemoteImageModel(), ImageDataLoaderSpy())
+		(RemoteImageModel(), loader)
 	}
 
 	private func loadImage(
@@ -427,7 +429,7 @@ struct RemoteImageModelTests {
 	) async throws {
 		let load = try await startLoad(of: url, targetSize: targetSize, on: sut, with: loader)
 		try loader.complete(with: imageData(width: width, height: width / 2))
-		await load.value
+		try await load.value
 	}
 
 	private func startLoad(
@@ -435,9 +437,9 @@ struct RemoteImageModelTests {
 		targetSize: PixelSize? = nil,
 		on sut: RemoteImageModel,
 		with loader: ImageDataLoaderSpy,
-	) async throws -> Task<Void, Never> {
+	) async throws -> TestTask<Void> {
 		let earlierRequests = loader.requestedURLs.count
-		let load = Task {
+		let load = await startWaiting {
 			await sut.load(ImageRequest(url: url, targetSize: targetSize), with: loader)
 			if loader.requestedURLs.count == earlierRequests {
 				loader.finishEvents()
@@ -450,12 +452,12 @@ struct RemoteImageModelTests {
 	private func failLoad(of url: URL, on sut: RemoteImageModel, with loader: ImageDataLoaderSpy) async throws {
 		let load = try await startLoad(of: url, on: sut, with: loader)
 		loader.complete(with: ImageLoadingError.emptyData)
-		await load.value
+		try await load.value
 		try #require(shownState(of: sut, for: url) == .failed(.emptyData))
 	}
 
 	private func shownState(of sut: RemoteImageModel, for url: URL?) -> ShownState {
-		switch sut.state(for: url) {
+		switch sut.state(for: url, with: loader) {
 		case .empty: .empty
 		case .loading: .loading
 		case let .loaded(image): .loaded(width: image.width)
@@ -470,12 +472,15 @@ struct RemoteImageModelTests {
 	private func imageData(width: Int = 40, height: Int = 20) throws -> Data {
 		try TestImage.data(width: width, height: height)
 	}
+}
 
-	private struct ImageDataLoaderStub: ImageDataLoader {
-		let data: Data
+/// Without a cache, every load makes its own request, so a test can choose the order in which they end.
+private extension RemoteImageModel {
+	func state(for url: URL?, with loader: any ImageDataLoader) -> State {
+		state(for: url.map { ImageRequest(url: $0, targetSize: nil) }, in: ImagePipeline(loader: loader, cache: nil))
+	}
 
-		func data(from _: URL) async throws -> Data {
-			data
-		}
+	func load(_ request: ImageRequest?, with loader: any ImageDataLoader) async {
+		await load(request, with: ImagePipeline(loader: loader, cache: nil))
 	}
 }

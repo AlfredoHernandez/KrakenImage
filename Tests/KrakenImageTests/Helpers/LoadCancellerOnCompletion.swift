@@ -10,11 +10,11 @@ final class LoadCancellerOnCompletion: NSObject, URLSessionTaskDelegate {
 	private let load = OSAllocatedUnfairLock<Task<Data, any Error>?>(initialState: nil)
 
 	/// Creates the task under the lock, so a fast response waits for it to be stored.
-	func start(_ operation: @escaping @Sendable () async throws -> Data) -> Task<Data, any Error> {
+	func start(_ operation: @escaping @Sendable () async throws -> Data) -> TestTask<Data> {
 		load.withLock { load in
 			let task = Task { try await operation() }
 			load = task
-			return task
+			return TestTask(task)
 		}
 	}
 

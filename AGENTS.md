@@ -1,6 +1,6 @@
 # KrakenImage
 
-Open source Swift package that loads and shows web images in SwiftUI, with the `RemoteImage` view. It has no image cache yet, so each view decodes its image again, at its full size or, if the view has a `targetSize`, at a smaller size that covers it. The default loader uses `URLSession.shared`, with its HTTP cache. It never imports UIKit or AppKit. Swift 6 language mode, no dependencies. iOS 17, macOS 14, tvOS 17, watchOS 10 and visionOS 1, and later.
+Open source Swift package that loads and shows web images in SwiftUI, with the `RemoteImage` view. It decodes each image at its full size or, if the view has a `targetSize`, at a smaller size that covers it, and keeps it in memory. The default loader has its own `URLSession`, with an HTTP cache on disk. It never imports UIKit or AppKit. Swift 6 language mode, no dependencies. iOS 17, macOS 14, tvOS 17, watchOS 10 and visionOS 1, and later.
 
 ## Git
 
@@ -10,8 +10,9 @@ Open source Swift package that loads and shows web images in SwiftUI, with the `
 
 ## Map
 
-- `Sources/KrakenImage/Loading/`: the `ImageDataLoader` protocol, its `URLSession` implementation, `ImageDecoder`, which turns data into an image with ImageIO, and the errors that they throw. `ImageRequest` is what a view asks for: a URL and a target size in pixels.
-- `Sources/KrakenImage/RemoteImage/`: the `RemoteImage` view, its public phases, its default content and the modifier that sets the loader. `RemoteImageModel` has the state of a load and does not import SwiftUI, so tests need no view.
+- `Sources/KrakenImage/Loading/`: the `ImageDataLoader` protocol, its `URLSession` implementation, `ImageDecoder`, which turns data into an image with ImageIO, and the errors that they throw. `ImageRequest` is what a view asks for: a URL and a target size in pixels. `ImagePipeline` joins a loader with a cache and is the way to load an image or to find a cached one.
+- `Sources/KrakenImage/Caching/`: the public `ImageCache` and its parts. `ImageStore` has the images in memory and the loads that run now, which `SharedTasks` shares between callers. To clear the cache, `ImageCache` replaces the store. `StoredResponses` decides when a download may use the HTTP cache, and removes from it what failed or was requested before a clear. Each key has the loader, so different loaders never share images.
+- `Sources/KrakenImage/RemoteImage/`: the `RemoteImage` view, its public phases, its default content and the modifiers that set the loader and turn off the cache. `RemoteImageModel` has the state of a load and does not import SwiftUI, so tests need no view.
 - `Sources/KrakenImage/Resources/`: the texts in English and Spanish. Use `Localizable.strings`, because `swift build` does not compile string catalogs. Each new text needs both languages.
 - `Sources/KrakenImage/Previews/`: previews, with a fake loader and an image drawn in code. Each file is inside `#if DEBUG`, so it does not ship in release builds.
 - No public type is called `KrakenImage`: it would hide the module's name, and an app with its own `RemoteImage` needs to write `KrakenImage.RemoteImage`.
@@ -19,8 +20,11 @@ Open source Swift package that loads and shows web images in SwiftUI, with the `
 - `Tests/KrakenImageTests/Helpers/`:
   - `URLProtocolStub` answers the requests of a test session, so no test uses the network. Each test gets its own URL, because tests run in parallel.
   - `ImageDataLoaderSpy` keeps each request waiting until the test completes it.
+  - `ImageMemoryCacheFake` keeps every image. Use it, through `ImageCache()`, and never load through `ImageCache.shared`, because `NSCache` can lose images during a test.
+  - `DiskCacheFolder` has a real `URLCache` in a temporary folder.
+  - `startWaiting` gives a `TestTask`. Use it instead of `Task`: a test that waits for `Task.value` hangs when the task never ends, instead of failing at its time limit.
   - `TaskExecutorSpy` counts the work that runs outside every actor. Tests with it need macOS 15 or later.
-  - `HostedView` puts a SwiftUI view in a window that never shows, so its tasks and buttons work. The tests that use it run only on macOS.
+  - `HostedView` puts a SwiftUI view in a window that never shows, so its tasks and buttons work. `HostedScreen` adds values that the test can change. The tests that use them run only on macOS.
 
 ## Project commands
 

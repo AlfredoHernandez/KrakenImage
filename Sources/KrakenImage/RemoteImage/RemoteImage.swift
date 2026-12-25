@@ -4,7 +4,9 @@
 
 import SwiftUI
 
-/// Loads the image when it appears, cancels the load when it disappears and starts again when the URL changes.
+/// Loads the image when it appears, cancels the load when it disappears and starts again when the URL changes. An image
+/// that `ImageCache` has in memory shows at once, without the loading phase. `.imageDataLoader(_:)` says what a new
+/// loader does.
 ///
 /// Give it a frame or an aspect ratio, because its size can change when the image arrives.
 ///
@@ -12,12 +14,13 @@ import SwiftUI
 /// for images that you do not control, because a huge one can use gigabytes at full size.
 ///
 /// - A side that is not positive and finite means full size, so `.zero` before layout loads the full image.
-/// - A new target size during the first load starts it again, so do not change it at each step of a resize.
+/// - A new target size during the first load keeps the download but decodes again, or does both again without a cache, so
+///   do not change it at each step of a resize.
 /// - If the image needs more pixels later, it loads again. The old image stays until the new one arrives, and also if
 ///   that load fails: the content gets no `.failure`.
 public struct RemoteImage<Content: View>: View {
 	private struct LoadID: Equatable {
-		let request: ImageRequest?
+		let key: ImageKey?
 		let attempt: Int
 	}
 
@@ -27,6 +30,8 @@ public struct RemoteImage<Content: View>: View {
 	private let content: (RemoteImagePhase) -> Content
 	@State private var model = RemoteImageModel()
 	@Environment(\.imageDataLoader) private var loader
+	@Environment(\.imageCache) private var cache
+	@Environment(\.isImageCacheDisabled) private var isCacheDisabled
 	@Environment(\.displayScale) private var displayScale
 
 	/// - Parameters:
@@ -45,9 +50,13 @@ public struct RemoteImage<Content: View>: View {
 		ZStack {
 			content(phase)
 		}
-		.task(id: LoadID(request: request, attempt: model.attempt)) {
-			await model.load(request, with: loader)
+		.task(id: LoadID(key: request.map(pipeline.key), attempt: model.attempt)) {
+			await model.load(request, with: pipeline)
 		}
+	}
+
+	private var pipeline: ImagePipeline {
+		ImagePipeline(loader: loader, cache: isCacheDisabled ? nil : cache ?? .shared)
 	}
 
 	private var request: ImageRequest? {
@@ -59,7 +68,7 @@ public struct RemoteImage<Content: View>: View {
 	}
 
 	private var phase: RemoteImagePhase {
-		switch model.state(for: url) {
+		switch model.state(for: request, in: pipeline) {
 		case .empty: .empty
 		case .loading: .loading
 		case let .loaded(image): .success(labeled(image))
