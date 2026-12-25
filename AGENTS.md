@@ -33,7 +33,7 @@ Run the commands from the repo root.
 
 - Platform: ios
 - Build: `swift build`
-  - It compiles only the macOS code. Before each PR, also build for iOS: `xcodebuild build -scheme KrakenImage -destination 'generic/platform=iOS Simulator'`. For the other platforms, change `iOS` to `tvOS`, `watchOS` or `visionOS`.
+  - It compiles only the macOS code. Before each PR, also build for iOS: `xcodebuild build -scheme KrakenImage -destination 'generic/platform=iOS'`. For the other platforms, change `iOS` to `tvOS`, `watchOS` or `visionOS`.
   - The example app: `xcodebuild build -project Example/KrakenImageExample.xcodeproj -scheme KrakenImageExample -destination 'generic/platform=iOS Simulator'`. Build it too when the public API changes.
 - Fast tests: `swift test`
 - Slow tests: none
@@ -41,5 +41,5 @@ Run the commands from the repo root.
 - Format: `base="$(git merge-base main HEAD)" && { git diff --name-only -z --diff-filter=d "$base" -- '*.swift'; git ls-files -z --others --exclude-standard -- '*.swift'; } | xargs -0 ../../scripts/swift-format.sh`
   - It uses Atelier's script, so it works only when the repo is in Atelier's `repositories/`.
 - Tickets: plane, project KIMG
-- CI: none
-  - Run the build and the tests locally before each merge.
+- CI: github-actions
+  - `.github/workflows/ci.yml` runs on `main` and on each PR: the tests on macOS with Xcode 26.0.1 and Xcode 27, and a build for each other platform. The first PR of a new contributor waits until a maintainer approves the run.
