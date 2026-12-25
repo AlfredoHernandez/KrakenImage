@@ -62,6 +62,10 @@ ProfileView().imageCacheDisabled()
 
 You can also load the data your way: write an `ImageDataLoader` and set it with `.imageDataLoader(_:)`. It gets the cache in memory and the shared downloads too. Images are shared only between loaders that are equal, and a different loader restarts the loads that have not finished. The cache on disk belongs to the default loader, `URLSessionImageDataLoader()`.
 
+## Example
+
+To see it work, open `Example/KrakenImageExample.xcodeproj` in Xcode and run it on an iPhone or iPad simulator. The [example's README](Example/README.md) says what each screen shows.
+
 ## Status
 
 Version 1.0 is in progress, and the API can still change. Without a target size, images decode at their full size.
