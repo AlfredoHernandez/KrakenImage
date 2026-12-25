@@ -45,4 +45,4 @@ Run the commands from the repo root.
   - It uses Atelier's script, so it works only when the repo is in Atelier's `repositories/`.
 - Tickets: plane, project KIMG
 - CI: github-actions
-  - `.github/workflows/ci.yml` runs on `main` and on each PR: the tests on macOS with Xcode 26.0.1 and Xcode 27, and a build for each other platform. The first PR of a new contributor waits until a maintainer approves the run.
+  - `.github/workflows/ci.yml` runs on `main` and on each PR: the tests on macOS with Xcode 26.0.1 and 26.6, and a build for each other platform. It uses Intel Macs, which have no Xcode 27, because arm64 ones often do not start. So run the checks with Xcode 27 on your Mac. The first PR of a new contributor waits until a maintainer approves the run.
