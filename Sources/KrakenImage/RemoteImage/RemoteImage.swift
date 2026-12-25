@@ -5,7 +5,8 @@
 import SwiftUI
 
 /// Loads the image when it appears, cancels the load when it disappears and starts again when the URL changes. An image
-/// that `ImageCache` has in memory shows at once, without the loading phase.
+/// that `ImageCache` has in memory shows at once, without the loading phase. `.imageDataLoader(_:)` says what a new
+/// loader does.
 ///
 /// Give it a frame or an aspect ratio, because its size can change when the image arrives.
 ///
@@ -19,7 +20,7 @@ import SwiftUI
 ///   that load fails: the content gets no `.failure`.
 public struct RemoteImage<Content: View>: View {
 	private struct LoadID: Equatable {
-		let request: ImageRequest?
+		let key: ImageKey?
 		let attempt: Int
 	}
 
@@ -49,7 +50,7 @@ public struct RemoteImage<Content: View>: View {
 		ZStack {
 			content(phase)
 		}
-		.task(id: LoadID(request: request, attempt: model.attempt)) {
+		.task(id: LoadID(key: request.map(pipeline.key), attempt: model.attempt)) {
 			await model.load(request, with: pipeline)
 		}
 	}

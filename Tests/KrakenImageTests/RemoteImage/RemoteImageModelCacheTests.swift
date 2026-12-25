@@ -70,6 +70,20 @@ struct RemoteImageModelCacheTests {
 		#expect(shownImage(of: sut, for: request, in: pipeline) === image)
 	}
 
+	@Test
+	func `The failure of a loader does not hide the cached image of a different one`() async throws {
+		let cache = ImageCache()
+		let failing = ImagePipeline(loader: ImageDataLoaderStub(data: Data()), cache: cache)
+		let pipeline = try makePipeline(cache: cache)
+		let image = try await pipeline.image(for: request())
+		let sut = RemoteImageModel()
+
+		await sut.load(request(), with: failing)
+
+		#expect(isFailed(sut, for: request(), in: failing))
+		#expect(shownImage(of: sut, for: request(), in: pipeline) === image)
+	}
+
 	private func makePipeline(cache: ImageCache = ImageCache()) throws -> ImagePipeline {
 		try ImagePipeline(loader: ImageDataLoaderStub(data: TestImage.data(width: 400, height: 200)), cache: cache)
 	}

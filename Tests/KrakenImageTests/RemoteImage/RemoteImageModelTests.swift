@@ -11,6 +11,8 @@ import Testing
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
 struct RemoteImageModelTests {
+	private let loader = ImageDataLoaderSpy()
+
 	@Test
 	func `Is empty and requests nothing without a URL`() async {
 		let (sut, loader) = makeSUT()
@@ -46,7 +48,7 @@ struct RemoteImageModelTests {
 		let (sut, loader) = makeSUT()
 		let hasChanged = OSAllocatedUnfairLock(initialState: false)
 		withObservationTracking {
-			_ = sut.state(for: url)
+			_ = sut.state(for: url, with: loader)
 		} onChange: {
 			hasChanged.withLock { $0 = true }
 		}
@@ -415,7 +417,7 @@ struct RemoteImageModelTests {
 	}
 
 	private func makeSUT() -> (sut: RemoteImageModel, loader: ImageDataLoaderSpy) {
-		(RemoteImageModel(), ImageDataLoaderSpy())
+		(RemoteImageModel(), loader)
 	}
 
 	private func loadImage(
@@ -455,7 +457,7 @@ struct RemoteImageModelTests {
 	}
 
 	private func shownState(of sut: RemoteImageModel, for url: URL?) -> ShownState {
-		switch sut.state(for: url) {
+		switch sut.state(for: url, with: loader) {
 		case .empty: .empty
 		case .loading: .loading
 		case let .loaded(image): .loaded(width: image.width)
@@ -474,9 +476,8 @@ struct RemoteImageModelTests {
 
 /// Without a cache, every load makes its own request, so a test can choose the order in which they end.
 private extension RemoteImageModel {
-	func state(for url: URL?) -> State {
-		let pipeline = ImagePipeline(loader: ImageDataLoaderSpy(), cache: nil)
-		return state(for: url.map { ImageRequest(url: $0, targetSize: nil) }, in: pipeline)
+	func state(for url: URL?, with loader: any ImageDataLoader) -> State {
+		state(for: url.map { ImageRequest(url: $0, targetSize: nil) }, in: ImagePipeline(loader: loader, cache: nil))
 	}
 
 	func load(_ request: ImageRequest?, with loader: any ImageDataLoader) async {

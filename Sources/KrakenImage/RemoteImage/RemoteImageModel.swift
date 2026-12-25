@@ -17,7 +17,7 @@ final class RemoteImageModel {
 	}
 
 	private struct FinishedLoad {
-		let request: ImageRequest
+		let key: ImageKey
 		let result: Result<CGImage, any Error>
 	}
 
@@ -26,10 +26,10 @@ final class RemoteImageModel {
 	@ObservationIgnored private var latestLoadID = 0
 
 	/// Loading is every URL with no finished load and no cached image, so a cancelled load leaves no state behind and
-	/// the result of one URL never shows for another.
+	/// the result of one URL never shows for another. A failure shows only for the loader that had it.
 	func state(for request: ImageRequest?, in pipeline: ImagePipeline) -> State {
 		guard let request else { return .empty }
-		if case let .failure(error) = finishedResult(for: request.url) {
+		if let error = failure(for: pipeline.key(for: request)) {
 			return .failed(error)
 		}
 		return bestImage(for: request, in: pipeline).map(State.loaded) ?? .loading
@@ -55,7 +55,7 @@ final class RemoteImageModel {
 		if case .failure = result, shownImage != nil {
 			return
 		}
-		finishedLoad = FinishedLoad(request: request, result: result)
+		finishedLoad = FinishedLoad(key: pipeline.key(for: request), result: result)
 	}
 
 	/// Does nothing unless the last load failed, so a second tap does not restart the new load.
@@ -74,15 +74,18 @@ final class RemoteImageModel {
 	}
 
 	private func shownImage(for url: URL?) -> CGImage? {
-		try? finishedResult(for: url)?.get()
+		guard let finishedLoad, finishedLoad.key.request.url == url else { return nil }
+		return try? finishedLoad.result.get()
 	}
 
-	private func finishedResult(for url: URL?) -> Result<CGImage, any Error>? {
-		finishedLoad?.request.url == url ? finishedLoad?.result : nil
+	private func failure(for key: ImageKey) -> (any Error)? {
+		guard let finishedLoad, finishedLoad.key.fullSize == key.fullSize else { return nil }
+		guard case let .failure(error) = finishedLoad.result else { return nil }
+		return error
 	}
 
 	private func hasEnoughPixels(_ image: CGImage, for request: ImageRequest) -> Bool {
-		finishedLoad?.request.isFullSize(image) == true || request.targetSize?.isCovered(by: image) == true
+		finishedLoad?.key.request.isFullSize(image) == true || request.targetSize?.isCovered(by: image) == true
 	}
 
 	private func result(of request: ImageRequest, with pipeline: ImagePipeline) async -> Result<CGImage, any Error> {

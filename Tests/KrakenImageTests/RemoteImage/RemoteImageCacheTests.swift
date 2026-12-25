@@ -44,6 +44,21 @@ struct RemoteImageCacheTests {
 	}
 
 	@Test
+	func `Shows the cached image of a different loader and cancels the load in flight`() async throws {
+		let (sut, oldLoader, phases) = makeSUT()
+		let newLoader = try ImageDataLoaderStub(data: TestImage.data(width: 60))
+		_ = try await ImagePipeline(loader: newLoader, cache: sut.screen.cache).image(for: ImageRequest(url: url, targetSize: nil))
+		try #require(await oldLoader.wait(for: .started(url)))
+
+		sut.screen.loader = newLoader
+
+		try #require(await phases.wait(for: .success))
+		#expect(phases.imageSize?.width == 60)
+		#expect(await oldLoader.wait(for: .cancelled(url)))
+		oldLoader.complete(with: CancellationError())
+	}
+
+	@Test
 	func `Two views with the same URL make one request`() async throws {
 		let loader = ImageDataLoaderSpy()
 		let phases = [PhaseRecorder(), PhaseRecorder()]
