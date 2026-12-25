@@ -26,6 +26,20 @@ struct ImageCacheTests {
 	}
 
 	@Test
+	func `A connection failure keeps the stored response`() async {
+		let diskCache = URLCacheSpy()
+		let loader = HTTPCachingRecorder()
+		let pipeline = ImagePipeline(loader: loader, cache: ImageCache(diskCache: diskCache))
+
+		loader.error = ImageLoadingError.connectionFailed(.notConnectedToInternet)
+		_ = try? await pipeline.image(for: request("offline"))
+		loader.error = ImageLoadingError.unexpectedStatusCode(404)
+		_ = try? await pipeline.image(for: request("missing"))
+
+		#expect(diskCache.removedURLs.withLock { $0 } == [request("missing").url])
+	}
+
+	@Test
 	func `A load that runs while the cache is cleared delivers its image but does not keep or share it`() async throws {
 		let sut = ImageCache()
 		let loader = ImageDataLoaderSpy()
@@ -98,8 +112,13 @@ struct ImageCacheTests {
 
 private final class URLCacheSpy: URLCache, @unchecked Sendable {
 	let removals = OSAllocatedUnfairLock(initialState: 0)
+	let removedURLs = OSAllocatedUnfairLock(initialState: [URL?]())
 
 	override func removeAllCachedResponses() {
 		removals.withLock { $0 += 1 }
+	}
+
+	override func removeCachedResponse(for request: URLRequest) {
+		removedURLs.withLock { $0.append(request.url) }
 	}
 }
