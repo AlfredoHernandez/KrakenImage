@@ -67,12 +67,12 @@ struct ImageCacheTests {
 		#expect(loader.recorded.suffix(2) == [.reload, .standard])
 	}
 
-	@Test
-	func `Still follows the HTTP cache headers after a cancelled load`() async throws {
+	@Test(arguments: [CancellationError(), ImageLoadingError.connectionFailed(.notConnectedToInternet)] as [any Error])
+	func `Still follows the HTTP cache headers after a load that got no response`(error: any Error) async throws {
 		let loader = HTTPCachingRecorder()
 		let pipeline = ImagePipeline(loader: loader, cache: ImageCache())
-		loader.error = CancellationError()
-		await #expect(throws: CancellationError.self) { try await pipeline.image(for: request("a")) }
+		loader.error = error
+		await #expect(throws: (any Error).self) { try await pipeline.image(for: request("a")) }
 
 		loader.error = nil
 		loader.data = try TestImage.data()

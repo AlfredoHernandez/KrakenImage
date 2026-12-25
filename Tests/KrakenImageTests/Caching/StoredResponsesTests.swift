@@ -94,6 +94,23 @@ struct StoredResponsesTests {
 		#expect(folder.contains(otherURL))
 	}
 
+	@Test
+	func `A connection failure keeps the stored response`() async throws {
+		let cache = ImageCache(diskCache: folder.cache)
+		let loader = HTTPCachingRecorder()
+		try await folder.store(url)
+		try await folder.store(otherURL)
+
+		loader.error = ImageLoadingError.connectionFailed(.notConnectedToInternet)
+		_ = try? await ImagePipeline(loader: loader, cache: cache).image(for: request)
+		// The removal of the other response ends after an earlier one.
+		loader.error = ImageLoadingError.unexpectedStatusCode(404)
+		_ = try? await ImagePipeline(loader: loader, cache: cache).image(for: ImageRequest(url: otherURL, targetSize: nil))
+		try #require(await folder.waitUntilRemoved(otherURL))
+
+		#expect(folder.contains(url))
+	}
+
 	@Test(arguments: [404, 200])
 	func `A failed load after a redirect removes the response of the last URL`(status: Int) async throws {
 		let response = URLProtocolStub.Response.http(status: status, data: Data("not-an-image".utf8), finalURL: otherURL)

@@ -66,8 +66,10 @@ final class StoredResponses {
 				try await HTTPCaching.$current.withValue(caching) { try await loader.data(from: url) }
 			}
 			return Download(data: data, source: source)
-		} catch where !(error is CancellationError) {
-			reject(source)
+		} catch {
+			if canHaveResponse(error) {
+				reject(source)
+			}
 			throw error
 		}
 	}
@@ -86,6 +88,13 @@ final class StoredResponses {
 		source.usableResponses.set(false, for: source.url)
 		for url in source.responseURLs.all.union([source.url]) {
 			cache?.removeCachedResponse(for: URLRequest(url: url))
+		}
+	}
+
+	private func canHaveResponse(_ error: any Error) -> Bool {
+		switch error {
+		case is CancellationError, ImageLoadingError.connectionFailed: false
+		default: true
 		}
 	}
 
