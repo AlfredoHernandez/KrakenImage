@@ -8,23 +8,23 @@ import Foundation
 
 /// Never drops an image, unlike `NSCache`.
 final class ImageMemoryCacheFake: ImageMemoryCache {
-	private var images = [ImageKey: CGImage]()
+	private var images = [ImageKey: DecodedImage]()
 
-	func image(for key: ImageKey) -> CGImage? {
+	func image(for key: ImageKey) -> DecodedImage? {
 		images[key]
 	}
 
-	func insert(_ image: CGImage, for key: ImageKey) {
+	func insert(_ image: DecodedImage, for key: ImageKey) {
 		images[key] = image
 	}
 }
 
 struct ForgetfulMemoryCache: ImageMemoryCache {
-	func image(for _: ImageKey) -> CGImage? {
+	func image(for _: ImageKey) -> DecodedImage? {
 		nil
 	}
 
-	func insert(_: CGImage, for _: ImageKey) {}
+	func insert(_: DecodedImage, for _: ImageKey) {}
 }
 
 extension ImageCache {

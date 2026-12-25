@@ -92,7 +92,7 @@ struct RemoteImageModelCacheTests {
 		ImageRequest(url: url, targetSize: targetSize)
 	}
 
-	private func shownImage(of sut: RemoteImageModel, for request: ImageRequest, in pipeline: ImagePipeline) -> CGImage? {
+	private func shownImage(of sut: RemoteImageModel, for request: ImageRequest, in pipeline: ImagePipeline) -> DecodedImage? {
 		guard case let .loaded(image) = sut.state(for: request, in: pipeline) else { return nil }
 		return image
 	}

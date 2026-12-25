@@ -26,21 +26,25 @@ The load starts when the view appears and stops when it disappears. A new URL st
 
 ## Use less memory
 
-Without a target size, an image keeps all its pixels, up to 50 million. A photo of 4000 × 3000 pixels takes about 48 MB of memory, also in a small view. Give the size in points at which the image shows:
+A photo of 4000 × 3000 pixels takes about 48 MB of memory. ``RemoteImage`` keeps only the pixels that it needs to cover its view on the display, so in a small view it takes much less.
+
+Set a target size, in points, in these cases:
+
+- **Your own views:** they can show the image at any size, so without a target size it keeps all its pixels, up to 50 million.
+- **An image that zooms:** a `scaleEffect` does not change the size of the view. Use the largest size, or `.zero` for all the pixels.
+- **Images that load ahead:** use the same size in both places, as <doc:CachingAndLoaders> says.
 
 ```swift
-RemoteImage(url: url, targetSize: CGSize(width: 120, height: 180), contentMode: .fill)
-	.frame(width: 120, height: 180)
+RemoteImage(url: url, targetSize: CGSize(width: 480, height: 720))
+	.scaleEffect(zoom)
 ```
-
-The image then keeps only the pixels that it needs to cover that size on the display.
 
 ## Use your own views
 
 Switch over the ``RemoteImagePhase``. Make the image resizable, because it can be larger or smaller than the target size.
 
 ```swift
-RemoteImage(url: url, label: Text("Book cover")) { phase in
+RemoteImage(url: url, targetSize: CGSize(width: 120, height: 180), label: Text("Book cover")) { phase in
 	switch phase {
 	case .empty:
 		Text("No cover")

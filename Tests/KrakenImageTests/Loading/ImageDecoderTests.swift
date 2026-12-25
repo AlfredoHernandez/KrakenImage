@@ -37,7 +37,7 @@ struct ImageDecoderTests {
 
 		let image = try await ImageDecoder.decode(data)
 
-		#expect(try TestImage.quadrants(of: image) == expected)
+		#expect(try TestImage.quadrants(of: image.cgImage) == expected)
 	}
 
 	@Test
@@ -76,7 +76,7 @@ struct ImageDecoderTests {
 
 		#expect(image.width == 400)
 		#expect(image.height == 600)
-		#expect(try TestImage.quadrants(of: image) == TestImage.quadrants(of: fullSizeImage))
+		#expect(try TestImage.quadrants(of: image.cgImage) == TestImage.quadrants(of: fullSizeImage.cgImage))
 	}
 
 	@Test(arguments: [

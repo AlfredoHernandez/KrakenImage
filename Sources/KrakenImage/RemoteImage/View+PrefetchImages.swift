@@ -19,7 +19,8 @@ public extension View {
 	///
 	/// - Parameters:
 	///   - urls: In the order in which the images will show.
-	///   - targetSize: The same one as in the `RemoteImage`. If not, the image can load again when it appears.
+	///   - targetSize: The same one as in the `RemoteImage`, so set it there too. If not, the image can load again when it
+	///     appears. Nil loads every pixel.
 	func prefetchImages(_ urls: [URL], targetSize: CGSize? = nil) -> some View {
 		modifier(ImagePrefetching(urls: urls, targetSize: targetSize))
 	}

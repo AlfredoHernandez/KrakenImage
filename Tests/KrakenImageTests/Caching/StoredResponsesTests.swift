@@ -114,7 +114,7 @@ struct StoredResponsesTests {
 		ImageRequest(url: url, targetSize: nil)
 	}
 
-	private func startLoad(with loader: any ImageDataLoader, in cache: ImageCache) async -> TestTask<CGImage> {
+	private func startLoad(with loader: any ImageDataLoader, in cache: ImageCache) async -> TestTask<DecodedImage> {
 		let request = request
 		return await startWaiting { try await ImagePipeline(loader: loader, cache: cache).image(for: request) }
 	}

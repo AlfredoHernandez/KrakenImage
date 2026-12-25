@@ -1,6 +1,6 @@
 # KrakenImage
 
-Open source Swift package that loads and shows web images in SwiftUI, with the `RemoteImage` view. It decodes each image at its full size or, if the view has a `targetSize`, at a smaller size that covers it, and keeps it in memory. The default loader has its own `URLSession`, with an HTTP cache on disk. It never imports UIKit or AppKit. Swift 6 language mode, no dependencies. iOS 17, macOS 14, tvOS 17, watchOS 10 and visionOS 1, and later.
+Open source Swift package that loads and shows web images in SwiftUI, with the `RemoteImage` view. It decodes each image at a size that covers the view, or its `targetSize`, and keeps it in memory. With content of your own and no `targetSize`, the image has its full size. The default loader has its own `URLSession`, with an HTTP cache on disk. It never imports UIKit or AppKit. Swift 6 language mode, no dependencies. iOS 17, macOS 14, tvOS 17, watchOS 10 and visionOS 1, and later.
 
 ## Git
 
@@ -11,7 +11,7 @@ Open source Swift package that loads and shows web images in SwiftUI, with the `
 ## Map
 
 - `Sources/KrakenImage/Loading/`: the `ImageDataLoader` protocol, its `URLSession` implementation, `ImageDecoder`, which turns data into an image with ImageIO, and the errors that they throw. `ImageRequest` is what a view asks for: a URL and a target size in pixels. `ImagePipeline` joins a loader with a cache and is the way to load an image or to find a cached one. `ImagePrefetcher` loads a list of images through it, two at a time.
-- `Sources/KrakenImage/Caching/`: the public `ImageCache` and its parts. `ImageStore` has the images in memory and the loads that run now, which `SharedTasks` shares between callers. To clear the cache, `ImageCache` replaces the store. `StoredResponses` decides when a download may use the HTTP cache, and removes from it what failed or was requested before a clear. Each key has the loader, so different loaders never share images.
+- `Sources/KrakenImage/Caching/`: the public `ImageCache` and its parts. `ImageStore` has the images in memory, only the largest one that loaded for each URL, and the loads that run now, which `SharedTasks` shares between callers. To clear the cache, `ImageCache` replaces the store. `StoredResponses` decides when a download may use the HTTP cache, and removes from it what failed or was requested before a clear. Each key has the loader, so different loaders never share images.
 - `Sources/KrakenImage/RemoteImage/`: the `RemoteImage` view, its public phases, its default content and the modifiers that set the loader, turn off the cache and prefetch images. A view that loads images makes its requests with `ImageLoadingEnvironment`, so that all of them use the same cache keys. `RemoteImageModel` has the state of a load and does not import SwiftUI, so tests need no view.
 - `Sources/KrakenImage/Resources/`: the texts in English and Spanish. Use `Localizable.strings`, because `swift build` does not compile string catalogs. Each new text needs both languages.
 - `Sources/KrakenImage/Previews/`: previews, with a fake loader and an image drawn in code. Each file is inside `#if DEBUG`, so it does not ship in release builds.

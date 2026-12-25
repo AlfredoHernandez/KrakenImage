@@ -2,11 +2,9 @@
 //  Copyright © 2026 Jesús Alfredo Hernández Alarcón. All rights reserved.
 //
 
-import CoreGraphics
-
 @MainActor
 protocol ImageMemoryCache {
-	func image(for key: ImageKey) -> CGImage?
+	func image(for key: ImageKey) -> DecodedImage?
 	/// The cache can drop any image at any time, also this one.
-	func insert(_ image: CGImage, for key: ImageKey)
+	func insert(_ image: DecodedImage, for key: ImageKey)
 }

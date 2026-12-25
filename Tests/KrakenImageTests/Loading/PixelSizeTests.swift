@@ -16,6 +16,17 @@ struct PixelSizeTests {
 		#expect(PixelSize(points: points, scale: scale) == expected)
 	}
 
+	@Test(arguments: [
+		(PixelSize(width: 1, height: 64), PixelSize(width: 64, height: 64)),
+		(PixelSize(width: 65, height: 96), PixelSize(width: 96, height: 96)),
+		(PixelSize(width: 97, height: 128), PixelSize(width: 128, height: 128)),
+		(PixelSize(width: 1170, height: 2532), PixelSize(width: 1536, height: 3072)),
+	])
+	func `Rounds each side up to the next step`(size: PixelSize, expected: PixelSize) {
+		#expect(size.roundedUpToStep == expected)
+		#expect(expected.roundedUpToStep == expected)
+	}
+
 	@Test(arguments: [0, -10, .infinity, -.infinity, .nan, .greatestFiniteMagnitude] as [CGFloat])
 	func `Has no value when a side is not a positive number of pixels`(side: CGFloat) {
 		#expect(PixelSize(points: CGSize(width: side, height: 10), scale: 2) == nil)

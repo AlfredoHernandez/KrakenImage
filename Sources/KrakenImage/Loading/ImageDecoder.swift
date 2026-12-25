@@ -13,7 +13,7 @@ enum ImageDecoder {
 	///
 	/// Throws `ImageLoadingError`, or `CancellationError` when the calling task is cancelled.
 	@concurrent
-	static func decode(_ data: Data, covering target: PixelSize? = nil, limits: PixelLimits = PixelLimits()) async throws -> CGImage {
+	static func decode(_ data: Data, covering target: PixelSize? = nil, limits: PixelLimits = PixelLimits()) async throws -> DecodedImage {
 		try Task.checkCancellation()
 		guard
 			let source = CGImageSourceCreateWithData(data as CFData, nil),
@@ -24,10 +24,10 @@ enum ImageDecoder {
 		return image
 	}
 
-	private static func image(from source: CGImageSource, covering target: PixelSize?, limits: PixelLimits) throws -> CGImage? {
+	private static func image(from source: CGImageSource, covering target: PixelSize?, limits: PixelLimits) throws -> DecodedImage? {
 		let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] ?? [:]
 		guard let size = uprightSize(from: properties) else {
-			return image(from: source, longestSide: Int(Double(limits.decoded).squareRoot()))
+			return image(from: source, longestSide: Int(Double(limits.decoded).squareRoot()), fullSide: nil)
 		}
 		let isGIF = CGImageSourceGetType(source) as String? == UTType.gif.identifier
 		guard size.pixelCount <= Double(isGIF ? limits.storedInGIF : limits.stored) else { throw ImageLoadingError.tooManyPixels }
@@ -35,18 +35,18 @@ enum ImageDecoder {
 		let fullSide = max(size.width, size.height)
 		let sideAtLimit = (Double(limits.decoded) * sideRatio(of: size, properties: properties)).squareRoot()
 		let longestSide = Int(min(Double(fullSide), sideAtLimit))
-		guard let target else { return image(from: source, longestSide: longestSide) }
+		guard let target else { return image(from: source, longestSide: longestSide, fullSide: fullSide) }
 
 		var side = scale(fullSide, of: size, toCover: target, limit: longestSide)
 		// The image can be too short, because ImageIO rounds down and also changes the shape when the pixels are not
 		// square. Then the next side is always longer, so the loop ends.
-		while side < longestSide, let image = image(from: source, longestSide: side) {
+		while side < longestSide, let image = image(from: source, longestSide: side, fullSide: fullSide, isLargest: false) {
 			if target.isCovered(by: image) {
 				return image
 			}
 			side = scale(side, of: PixelSize(width: image.width, height: image.height), toCover: target, limit: longestSide)
 		}
-		return image(from: source, longestSide: longestSide)
+		return image(from: source, longestSide: longestSide, fullSide: fullSide)
 	}
 
 	private static func scale(_ side: Int, of size: PixelSize, toCover target: PixelSize, limit: Int) -> Int {
@@ -86,7 +86,7 @@ enum ImageDecoder {
 		}
 	}
 
-	private static func image(from source: CGImageSource, longestSide: Int) -> CGImage? {
+	private static func image(from source: CGImageSource, longestSide: Int, fullSide: Int?, isLargest: Bool = true) -> DecodedImage? {
 		// ImageIO applies the orientation only to thumbnails. Without a maximum size, it limits the longest side to 10,000
 		// pixels in most formats.
 		let options: [CFString: Any] = [
@@ -95,6 +95,9 @@ enum ImageDecoder {
 			kCGImageSourceShouldCacheImmediately: true,
 			kCGImageSourceThumbnailMaxPixelSize: longestSide,
 		]
-		return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+		return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary).map { image in
+			let scale = fullSide.map { CGFloat(max(image.width, image.height)) / CGFloat($0) } ?? 1
+			return DecodedImage(image, scale: scale, isLargest: isLargest)
+		}
 	}
 }

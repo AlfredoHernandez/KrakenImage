@@ -10,36 +10,50 @@ import SwiftUI
 ///
 /// Give it a frame or an aspect ratio, because its size can change when the image arrives.
 ///
-/// A target size, in points, saves memory: the image keeps only the pixels that cover that size on the display. Set it
-/// for images that you do not control, because a huge one can use hundreds of megabytes at full size.
+/// To save memory, the image keeps only the pixels that it needs to cover the target size, in points, on the display.
+/// Without a target size, the built-in content uses the size of the view, and content of your own gets the full size.
+/// Set a target size there for images that you do not control, because a huge one can use hundreds of megabytes.
 ///
+/// - The size of the view does not count a `scaleEffect`. For an image that zooms, set the target size, or `.zero` for
+///   every pixel.
 /// - A side that is not positive and finite means full size, so `.zero` before layout loads the full image.
 /// - A new target size during the first load keeps the download but decodes again, or does both again without a cache, so
 ///   do not change it at each step of a resize.
-/// - If the image needs more pixels later, it loads again. The old image stays until the new one arrives, and also if
-///   that load fails: the content gets no `.failure`.
+/// - If the image in memory or on the screen has too few pixels, it shows until a larger one arrives, and also if that
+///   load fails: the content gets no `.failure`.
 public struct RemoteImage<Content: View>: View {
 	private struct LoadID: Equatable {
 		let key: ImageKey?
 		let attempt: Int
 	}
 
+	private enum Sizing: Equatable {
+		case target(CGSize?)
+		case sizeOfView
+	}
+
 	private let url: URL?
-	private let targetSize: CGSize?
+	private let sizing: Sizing
 	private let label: Text?
 	private let content: (RemoteImagePhase) -> Content
 	@State private var model = RemoteImageModel()
+	/// SwiftUI knows it before it shows the view, so a cached image still shows at once.
+	@State private var viewSize: CGSize?
 	private var environment = ImageLoadingEnvironment()
 
 	/// - Parameters:
 	///   - url: Nil loads nothing, and the phase is `.empty`.
 	///   - targetSize: With it, the image that the content gets has the scale of the display. Without it, one point for
-	///     each pixel. Make that image resizable, because it can be larger or smaller than the target size.
+	///     each pixel of the whole image. Make it resizable, because it can be larger or smaller than the target size.
 	///   - label: The accessibility label of the image, which is decorative without it.
 	///   - content: Its first phase is already `.success` when `ImageCache` has the image in memory.
 	public init(url: URL?, targetSize: CGSize? = nil, label: Text? = nil, @ViewBuilder content: @escaping (RemoteImagePhase) -> Content) {
+		self.init(url: url, sizing: .target(targetSize), label: label, content: content)
+	}
+
+	private init(url: URL?, sizing: Sizing, label: Text?, content: @escaping (RemoteImagePhase) -> Content) {
 		self.url = url
-		self.targetSize = targetSize
+		self.sizing = sizing
 		self.label = label
 		self.content = content
 	}
@@ -50,8 +64,24 @@ public struct RemoteImage<Content: View>: View {
 			content(phase)
 		}
 		.task(id: LoadID(key: request.map(pipeline.key), attempt: model.attempt)) {
+			// Without the size of the view there is no request yet, and to load nil would remove the image that shows.
+			guard url == nil || request != nil else { return }
 			await model.load(request, with: pipeline)
 		}
+		.onGeometryChange(for: CGSize?.self) { [isMeasuring] in isMeasuring ? $0.size : nil } action: { size in
+			// A view that collapses keeps its last size, and with it its image.
+			guard let size, size.width > 0, size.height > 0 else { return }
+			viewSize = size
+		}
+	}
+
+	/// The view of a failure can have another size. That size must not start a new load, which could fail again and
+	/// repeat without end.
+	private var isMeasuring: Bool {
+		if case .failure = phase {
+			return false
+		}
+		return sizing == .sizeOfView
 	}
 
 	private var pipeline: ImagePipeline {
@@ -59,7 +89,11 @@ public struct RemoteImage<Content: View>: View {
 	}
 
 	private var request: ImageRequest? {
-		url.map { environment.request(for: $0, targetSize: targetSize) }
+		guard let url else { return nil }
+		return switch sizing {
+		case let .target(size): environment.request(for: url, targetSize: size)
+		case .sizeOfView: viewSize.map { environment.request(for: url, viewSize: $0) }
+		}
 	}
 
 	private var phase: RemoteImagePhase {
@@ -71,21 +105,26 @@ public struct RemoteImage<Content: View>: View {
 		}
 	}
 
-	private func labeled(_ image: CGImage) -> Image {
-		let scale = request?.targetSize == nil ? 1 : environment.displayScale
-		guard let label else { return Image(decorative: image, scale: scale) }
-		return Image(image, scale: scale, label: label)
+	private func labeled(_ image: DecodedImage) -> Image {
+		let scale = scale(of: image)
+		guard let label else { return Image(decorative: image.cgImage, scale: scale) }
+		return Image(image.cgImage, scale: scale, label: label)
+	}
+
+	/// Without a target size, one point for each pixel of the whole image, so a smaller one does not change the layout.
+	private func scale(of image: DecodedImage) -> CGFloat {
+		sizing == .sizeOfView || request?.targetSize == nil ? image.scale : environment.displayScale
 	}
 }
 
 public extension RemoteImage where Content == DefaultRemoteImageContent {
 	/// - Parameters:
 	///   - url: Nil loads nothing and shows only the background of the spinner.
-	///   - targetSize: The size in points at which the image shows. Nil keeps every pixel, up to 50 million.
+	///   - targetSize: The size in points at which the image shows. Nil uses the size of the view.
 	///   - contentMode: `.fit` shows the whole image. `.fill` covers the space of the view and cuts what does not fit.
 	///   - label: The accessibility label of the image. The button to try again also says it.
 	init(url: URL?, targetSize: CGSize? = nil, contentMode: ContentMode = .fit, label: Text? = nil) {
-		self.init(url: url, targetSize: targetSize, label: label) { phase in
+		self.init(url: url, sizing: targetSize.map(Sizing.target) ?? .sizeOfView, label: label) { phase in
 			DefaultRemoteImageContent(phase: phase, contentMode: contentMode, label: label)
 		}
 	}

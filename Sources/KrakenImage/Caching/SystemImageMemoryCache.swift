@@ -2,7 +2,6 @@
 //  Copyright © 2026 Jesús Alfredo Hernández Alarcón. All rights reserved.
 //
 
-import CoreGraphics
 import Foundation
 
 final class SystemImageMemoryCache: ImageMemoryCache {
@@ -22,18 +21,18 @@ final class SystemImageMemoryCache: ImageMemoryCache {
 		}
 	}
 
-	private let cache = NSCache<KeyObject, CGImage>()
+	private let cache = NSCache<KeyObject, DecodedImage>()
 
 	/// The limit is in bytes.
 	init(limit: Int) {
 		cache.totalCostLimit = limit
 	}
 
-	func image(for key: ImageKey) -> CGImage? {
+	func image(for key: ImageKey) -> DecodedImage? {
 		cache.object(forKey: KeyObject(key))
 	}
 
-	func insert(_ image: CGImage, for key: ImageKey) {
-		cache.setObject(image, forKey: KeyObject(key), cost: image.bytesPerRow * image.height)
+	func insert(_ image: DecodedImage, for key: ImageKey) {
+		cache.setObject(image, forKey: KeyObject(key), cost: image.cgImage.bytesPerRow * image.height)
 	}
 }

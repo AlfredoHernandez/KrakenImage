@@ -23,7 +23,7 @@ struct AvatarView: View {
 </p>
 
 - Shows a spinner while the image loads and a button to try again if it fails, or your own views.
-- Decodes images outside the main thread and, if you want, only at the size at which they show.
+- Decodes images outside the main thread, and only with the pixels that their view needs, to save memory.
 - Keeps images in memory and on disk. Views that ask for the same image share one download.
 - Loads the next images of a list before the user scrolls to them.
 - Lets you replace the code that loads the data.
@@ -58,21 +58,21 @@ targets: [
 
 Give `RemoteImage` a frame or an aspect ratio, because its size can change when the image arrives.
 
-To save memory with large images, such as photos in a list, say the size in points at which the image shows:
+To save memory, the image keeps only the pixels that it needs to cover its view on the display. If the view gets much larger, the image loads again, and the old one shows until then.
+
+To use another size, such as for an image that zooms, set `targetSize` in points, or `.zero` to keep all the pixels:
 
 ```swift
-RemoteImage(url: url, targetSize: CGSize(width: 80, height: 80), contentMode: .fill)
-	.frame(width: 80, height: 80)
+RemoteImage(url: url, targetSize: CGSize(width: 800, height: 600))
+	.scaleEffect(zoom)
 ```
-
-The image keeps only the pixels that it needs to cover that size on the display, with its aspect ratio. It never gets larger than the original. Without a target size, it keeps all its pixels.
 
 To protect the memory from huge images, one with more than 50 million pixels gets smaller, and one with more than 200 million, or a GIF with more than 50 million, does not load. These limits can change in any version.
 
 To use your own views, switch over the phase:
 
 ```swift
-RemoteImage(url: url, label: Text("Profile photo")) { phase in
+RemoteImage(url: url, targetSize: CGSize(width: 80, height: 80), label: Text("Profile photo")) { phase in
 	switch phase {
 	case .empty: Color.clear
 	case .loading: ProgressView()
@@ -82,6 +82,8 @@ RemoteImage(url: url, label: Text("Profile photo")) { phase in
 	}
 }
 ```
+
+Your own views can show the image at any size, so without a target size it keeps all its pixels.
 
 A minor version can add phases, and `@unknown default` is for those. To tell the user why an image did not load, show the `localizedDescription` of the error. If your own loader throws its own errors, make them conform to `LocalizedError`.
 
