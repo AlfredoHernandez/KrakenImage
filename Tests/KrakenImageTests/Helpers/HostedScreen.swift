@@ -15,6 +15,7 @@ final class HostedScreen {
 		var targetSize: CGSize?
 		var displayScale: CGFloat
 		var loader: any ImageDataLoader
+		var isCacheDisabled = false
 		var isShown = true
 		let cache = ImageCache()
 
@@ -51,6 +52,7 @@ private struct ScreenView<Content: View>: View {
 			content(screen)
 				.imageDataLoader(screen.loader)
 				.environment(\.imageCache, screen.cache)
+				.imageCacheDisabled(screen.isCacheDisabled)
 				.environment(\.displayScale, screen.displayScale)
 		}
 	}
