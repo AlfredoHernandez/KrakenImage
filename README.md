@@ -27,10 +27,11 @@ struct AvatarView: View {
 - Keeps images in memory and on disk. Views that ask for the same image share one download.
 - Loads the next images of a list before the user scrolls to them.
 - Lets you replace the code that loads the data.
+- Plays animated images, such as GIFs, one frame at a time, so it does not keep all of them in memory.
 - Works with VoiceOver, Voice Control and Reduce Motion. Its texts are in English and Spanish.
 - Has no dependencies.
 
-An animated image shows only its first frame. A widget cannot use `RemoteImage`, because its views do not wait for an image: [load the image without a view](#load-an-image-without-a-view) there.
+A widget cannot use `RemoteImage`, because its views do not wait for an image: [load the image without a view](#load-an-image-without-a-view) there.
 
 ## Requirements
 
@@ -87,6 +88,17 @@ Your own views can show the image at any size, so without a target size it keeps
 
 A minor version can add phases, and `@unknown default` is for those. To tell the user why an image did not load, show the `localizedDescription` of the error. If your own loader throws its own errors, make them conform to `LocalizedError`.
 
+## Animated images
+
+GIF, APNG, animated WebP and animated HEIC images play on their own until their view disappears. Lazy stacks and lists stop the ones that are far from the screen. If the view gets much larger, the animation starts again. With your own views, `.success` gives each new frame, so you write nothing more. To show only the first frame:
+
+```swift
+RemoteImage(url: url)
+	.imageAnimationDisabled()
+```
+
+The first frame also shows alone when the user turns on Reduce Motion or turns off Animated Images, and for images with more than 10 million pixels in each frame. Animated AVIF images and `ImageCache.image(from:)` also give only the first frame.
+
 ## Accessibility
 
 VoiceOver reads the `label`. Without one, the image is decorative and VoiceOver skips it. The built-in button to try again also says the label, so the user knows which image did not load.
@@ -95,7 +107,7 @@ VoiceOver reads the `label`. Without one, the image is decorative and VoiceOver 
 
 An image that is in memory shows at once, without the spinner.
 
-- **In memory:** the decoded images, up to a sixteenth of the memory of the device and never more than 256 MB. They do not follow the HTTP expiry, so give an image that changes a new URL.
+- **In memory:** the decoded images, and the files of the animated ones, up to a sixteenth of the memory of the device and never more than 256 MB. They do not follow the HTTP expiry, so give an image that changes a new URL.
 - **On disk:** the downloaded data, up to 200 MB, for as long as the HTTP cache headers say. Images larger than 10 MB are not stored on disk.
 
 These limits are only the default ones, and a minor version can change them. To set your own, in bytes, do it when the app starts, before the first image loads:

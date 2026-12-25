@@ -40,6 +40,8 @@ public struct RemoteImage<Content: View>: View {
 	/// SwiftUI knows it before it shows the view, so a cached image still shows at once.
 	@State private var viewSize: CGSize?
 	private var environment = ImageLoadingEnvironment()
+	@State private var animator = ImageAnimator()
+	private var animationEnvironment = ImageAnimationEnvironment()
 
 	/// - Parameters:
 	///   - url: Nil loads nothing, and the phase is `.empty`.
@@ -67,6 +69,9 @@ public struct RemoteImage<Content: View>: View {
 			// Without the size of the view there is no request yet, and to load nil would remove the image that shows.
 			guard url == nil || request != nil else { return }
 			await model.load(request, with: pipeline)
+		}
+		.task(id: animatedImage.map(ObjectIdentifier.init)) {
+			await animator.play(animatedImage, on: animationEnvironment.clock)
 		}
 		.onGeometryChange(for: CGSize?.self) { [isMeasuring] in isMeasuring ? $0.size : nil } action: { size in
 			// A view that collapses keeps its last size, and with it its image.
@@ -105,10 +110,22 @@ public struct RemoteImage<Content: View>: View {
 		}
 	}
 
+	private var animatedImage: DecodedImage? {
+		guard
+			animationEnvironment.isEnabled,
+			case let .loaded(image) = model.state(for: request, in: pipeline),
+			image.animation != nil
+		else {
+			return nil
+		}
+		return image
+	}
+
 	private func labeled(_ image: DecodedImage) -> Image {
 		let scale = scale(of: image)
-		guard let label else { return Image(decorative: image.cgImage, scale: scale) }
-		return Image(image.cgImage, scale: scale, label: label)
+		let frame = animator.frame(of: image)
+		guard let label else { return Image(decorative: frame, scale: scale) }
+		return Image(frame, scale: scale, label: label)
 	}
 
 	/// Without a target size, one point for each pixel of the whole image, so a smaller one does not change the layout.

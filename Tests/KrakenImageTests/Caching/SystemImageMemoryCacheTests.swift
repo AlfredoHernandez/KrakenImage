@@ -84,6 +84,17 @@ struct SystemImageMemoryCacheTests {
 		#expect(sut.limit == 0)
 	}
 
+	@Test
+	func `Counts the data that an animated image keeps`() async throws {
+		let data = try TestImage.animatedData([.red, .green], delays: [0.1, 0.1])
+		let image = try await ImageDecoder.decode(data)
+		let sut = SystemImageMemoryCache(limit: image.cgImage.bytesPerRow * image.height + data.count - 1)
+
+		sut.insert(image, for: key("a"))
+
+		#expect(sut.image(for: key("a")) == nil)
+	}
+
 	private func makeImage() async throws -> DecodedImage {
 		try await ImageDecoder.decode(TestImage.data(width: 40, height: 20))
 	}

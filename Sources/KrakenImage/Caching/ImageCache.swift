@@ -16,7 +16,8 @@ public final class ImageCache {
 
 	private static let defaultMemoryLimit = Int(min(ProcessInfo.processInfo.physicalMemory / 16, 256 * 1024 * 1024))
 
-	/// In bytes of the decoded images: one with 1000 x 1000 pixels takes about 4 MB. Zero keeps no image in memory.
+	/// In bytes of the decoded images: one with 1000 x 1000 pixels takes about 4 MB. An animated one also counts its file.
+	/// Zero keeps no image in memory.
 	///
 	/// By default, a sixteenth of the memory of the device, and never more than 256 MB. A minor version can change it.
 	public var memoryLimit: Int {
@@ -51,7 +52,7 @@ public final class ImageCache {
 	///
 	/// The image keeps only the pixels that it needs to cover the target size, which is in pixels and not in points. It
 	/// can be larger, if the cache already has a larger one. Nil, or a side that is not positive and finite, gives the
-	/// full size.
+	/// full size. An animated image gives its first frame.
 	///
 	/// - Throws: `ImageLoadingError`, `CancellationError` when the calling task is cancelled, or what your loader throws.
 	public func image(

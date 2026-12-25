@@ -21,7 +21,21 @@ enum ImageDecoder {
 		else {
 			throw ImageLoadingError.invalidImageData
 		}
-		return image
+		let longestSide = max(image.width, image.height)
+		guard let animation = ImageAnimation(data: data, source: source, longestSide: longestSide, limits: limits) else { return image }
+		return DecodedImage(image.cgImage, scale: image.scale, isLargest: image.isLargest, animation: animation)
+	}
+
+	static func frame(at index: Int, of source: CGImageSource, longestSide: Int) -> CGImage? {
+		// ImageIO applies the orientation only to thumbnails. Without a maximum size, it limits the longest side to 10,000
+		// pixels in most formats.
+		let options: [CFString: Any] = [
+			kCGImageSourceCreateThumbnailFromImageAlways: true,
+			kCGImageSourceCreateThumbnailWithTransform: true,
+			kCGImageSourceShouldCacheImmediately: true,
+			kCGImageSourceThumbnailMaxPixelSize: longestSide,
+		]
+		return CGImageSourceCreateThumbnailAtIndex(source, index, options as CFDictionary)
 	}
 
 	private static func image(from source: CGImageSource, covering target: PixelSize?, limits: PixelLimits) throws -> DecodedImage? {
@@ -87,15 +101,7 @@ enum ImageDecoder {
 	}
 
 	private static func image(from source: CGImageSource, longestSide: Int, fullSide: Int?, isLargest: Bool = true) -> DecodedImage? {
-		// ImageIO applies the orientation only to thumbnails. Without a maximum size, it limits the longest side to 10,000
-		// pixels in most formats.
-		let options: [CFString: Any] = [
-			kCGImageSourceCreateThumbnailFromImageAlways: true,
-			kCGImageSourceCreateThumbnailWithTransform: true,
-			kCGImageSourceShouldCacheImmediately: true,
-			kCGImageSourceThumbnailMaxPixelSize: longestSide,
-		]
-		return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary).map { image in
+		frame(at: 0, of: source, longestSide: longestSide).map { image in
 			let scale = fullSide.map { CGFloat(max(image.width, image.height)) / CGFloat($0) } ?? 1
 			return DecodedImage(image, scale: scale, isLargest: isLargest)
 		}

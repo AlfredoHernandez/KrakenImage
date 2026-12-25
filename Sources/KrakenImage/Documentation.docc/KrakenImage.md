@@ -14,6 +14,7 @@ Images decode outside the main thread. ``ImageCache`` keeps them, and the ones i
 
 - <doc:GettingStarted>
 - ``RemoteImage``
+- ``SwiftUICore/View/imageAnimationDisabled(_:)``
 
 ### Phases of a load
 

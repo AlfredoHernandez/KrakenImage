@@ -13,6 +13,8 @@ public enum RemoteImagePhase: Sendable {
 	/// There is no URL to load.
 	case empty
 	case loading
+	/// An animated image gives this phase again for each frame.
+	///
 	/// SwiftUI ignores an `accessibilityLabel` on this image if `RemoteImage` has no label.
 	case success(Image)
 	/// The error is an `ImageLoadingError` or, with a loader of your own, the one that it threw.
