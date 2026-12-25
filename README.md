@@ -281,5 +281,5 @@ Open `Example/KrakenImageExample.xcodeproj` in Xcode and run it on an iPhone or 
 
 - Documentation: choose Product > Build Documentation in Xcode. Its articles are also in the repo: [Getting started](Sources/KrakenImage/Documentation.docc/GettingStarted.md) and [Caching and loaders](Sources/KrakenImage/Documentation.docc/CachingAndLoaders.md).
 - [Changelog](CHANGELOG.md), with how to move from the old UIKit version.
-- [How to contribute](CONTRIBUTING.md) and report a bug.
+- [How to contribute](CONTRIBUTING.md) and report a bug. For a security problem, read [Security](SECURITY.md) first.
 - [MIT license](LICENSE).
