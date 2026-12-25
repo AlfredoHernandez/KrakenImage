@@ -21,7 +21,7 @@ Open source Swift package that loads and shows web images in SwiftUI, with the `
   - `URLProtocolStub` answers the requests of a test session, so no test uses the network. Each test gets its own URL, because tests run in parallel.
   - `ImageDataLoaderSpy` keeps each request waiting until the test completes it.
   - `ImageMemoryCacheFake` keeps every image. Use it, through `ImageCache()`, and never load through `ImageCache.shared`, because `NSCache` can lose images during a test.
-  - `DiskCacheFolder` has a real `URLCache` in a temporary folder, and can open it again like the next launch of an app.
+  - `DiskCacheFolder` has a real `URLCache` in a temporary folder.
   - `startWaiting` gives a `TestTask`. Use it instead of `Task`: a test that waits for `Task.value` hangs when the task never ends, instead of failing at its time limit.
   - `TaskExecutorSpy` counts the work that runs outside every actor. Tests with it need macOS 15 or later.
   - `HostedView` puts a SwiftUI view in a window that never shows, so its tasks and buttons work. `HostedScreen` adds values that the test can change. The tests that use them run only on macOS.

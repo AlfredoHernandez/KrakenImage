@@ -91,7 +91,7 @@ struct StoredResponsesTests {
 		await #expect(throws: ImageLoadingError.self) { try await load.value }
 
 		#expect(await folder.waitUntilRemoved(url))
-		#expect(folder.hasOnDisk(otherURL))
+		#expect(folder.contains(otherURL))
 	}
 
 	@Test(arguments: [404, 200])
