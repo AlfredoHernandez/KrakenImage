@@ -11,7 +11,8 @@ import Foundation
 ///
 /// If the compiler says that its conformance to `Hashable` is isolated to the main actor, declare it `nonisolated`.
 public protocol ImageDataLoader: Hashable, Sendable {
-	/// Throws `CancellationError` when the calling task is cancelled.
+	/// Throws `CancellationError` when the calling task is cancelled. For a failure of the connection, throw the `URLError`
+	/// of the system, so that the image loads again when the connection returns.
 	func data(from url: URL) async throws -> Data
 
 	/// URLs with the same key share one image in memory, so an image with a new signature in its URL shows at once. By

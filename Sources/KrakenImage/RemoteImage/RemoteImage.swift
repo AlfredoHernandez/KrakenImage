@@ -40,6 +40,7 @@ public struct RemoteImage<Content: View>: View {
 	/// SwiftUI knows it before it shows the view, so a cached image still shows at once.
 	@State private var viewSize: CGSize?
 	private var environment = ImageLoadingEnvironment()
+	@Environment(\.connectionMonitor) private var connectionMonitor
 	@State private var animator = ImageAnimator()
 	private var animationEnvironment = ImageAnimationEnvironment()
 
@@ -69,6 +70,7 @@ public struct RemoteImage<Content: View>: View {
 			// Without the size of the view there is no request yet, and to load nil would remove the image that shows.
 			guard url == nil || request != nil else { return }
 			await model.load(request, with: pipeline)
+			await model.retryWhenConnectionReturns(connectionMonitor)
 		}
 		.task(id: animatedImage.map(ObjectIdentifier.init)) {
 			await animator.play(animatedImage, on: animationEnvironment.clock)

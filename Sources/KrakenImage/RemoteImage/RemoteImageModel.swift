@@ -63,6 +63,22 @@ final class RemoteImageModel {
 		finishedLoad = FinishedLoad(key: pipeline.key(for: request), result: result)
 	}
 
+	/// Does nothing unless the last load failed because of the connection. A connection that was never lost starts no load,
+	/// because a server that is down would fail again and repeat without end.
+	func retryWhenConnectionReturns(_ monitor: any ConnectionMonitor) async {
+		guard case let .failure(error) = finishedLoad?.result, isConnectionFailure(error) else { return }
+		var isLost = false
+		for await isConnected in monitor.connectionStatuses() {
+			// A stream still gives the values of its buffer to a cancelled task.
+			guard !Task.isCancelled else { return }
+			if isConnected, isLost {
+				retry()
+				return
+			}
+			isLost = !isConnected
+		}
+	}
+
 	/// Does nothing unless the last load failed, so a second tap does not restart the new load.
 	func retry() {
 		guard case .failure = finishedLoad?.result else { return }
@@ -89,6 +105,25 @@ final class RemoteImageModel {
 		guard let finishedLoad, finishedLoad.key.fullSize == key.fullSize else { return nil }
 		guard case let .failure(error) = finishedLoad.result else { return nil }
 		return error
+	}
+
+	private func isConnectionFailure(_ error: any Error) -> Bool {
+		switch urlErrorCode(of: error) {
+		case .notConnectedToInternet, .networkConnectionLost, .timedOut, .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed,
+		     .secureConnectionFailed, .dataNotAllowed, .internationalRoamingOff, .callIsActive:
+			true
+
+		default:
+			false
+		}
+	}
+
+	/// A loader of the app can throw its own `URLError`.
+	private func urlErrorCode(of error: any Error) -> URLError.Code? {
+		if case let .connectionFailed(code) = error as? ImageLoadingError {
+			return code
+		}
+		return (error as? URLError)?.code
 	}
 
 	private func result(of request: ImageRequest, with pipeline: ImagePipeline) async -> Result<DecodedImage, any Error> {
