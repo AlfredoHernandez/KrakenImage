@@ -39,6 +39,16 @@ struct HTTPCachingTests {
 		#expect(data == Data(expected.utf8))
 	}
 
+	@Test
+	@MainActor
+	func `The default loader stores responses only where the shared cache clears them`() throws {
+		let sut = URLSessionImageDataLoader()
+
+		let clearedCache = try #require(ImageCache.shared.storedResponses.cache)
+		#expect(sut.session.configuration.urlCache === clearedCache)
+		#expect(sut.uncachedSession.configuration.urlCache == nil)
+	}
+
 	/// It has no stub, because `URLSession` does not read its cache for the requests of a custom `URLProtocol`.
 	private func makeSession(storing body: String, for url: URL) throws -> URLSession {
 		let headers = ["Cache-Control": "max-age=3600"]

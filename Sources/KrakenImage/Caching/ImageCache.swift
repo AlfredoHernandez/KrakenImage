@@ -17,7 +17,7 @@ public final class ImageCache {
 
 	/// To clear the cache is to replace the store, so a load that is still running cannot fill the new one.
 	private(set) var store: ImageStore
-	private let storedResponses: StoredResponses
+	let storedResponses: StoredResponses
 	private let makeMemoryCache: @MainActor () -> any ImageMemoryCache
 
 	init(diskCache: URLCache?, makeMemoryCache: @escaping @MainActor () -> any ImageMemoryCache) {

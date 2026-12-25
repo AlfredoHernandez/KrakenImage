@@ -5,8 +5,8 @@
 import Foundation
 
 public struct URLSessionImageDataLoader: ImageDataLoader {
-	private let session: URLSession
-	private let uncachedSession: URLSession
+	let session: URLSession
+	let uncachedSession: URLSession
 
 	/// Keeps the downloaded data on disk for as long as its HTTP cache headers say.
 	public init() {
