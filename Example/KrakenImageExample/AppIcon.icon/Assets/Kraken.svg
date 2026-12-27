@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+	<g transform="translate(0 -28)">
+		<path fill="#FFFFFF" fill-rule="evenodd" d="M312 440 A200 200 0 0 1 712 440 V600 H312 Z M418 462 a30 30 0 1 0 60 0 a30 30 0 1 0 -60 0 Z M546 462 a30 30 0 1 0 60 0 a30 30 0 1 0 -60 0 Z"/>
+		<g fill="none" stroke="#FFFFFF" stroke-width="84" stroke-linecap="round">
+			<path d="M354 590 C354 690 316 736 236 736"/>
+			<path d="M459 590 C459 710 446 760 408 800"/>
+			<path d="M565 590 C565 710 578 760 616 800"/>
+			<path d="M670 590 C670 690 708 736 788 736"/>
+		</g>
+	</g>
+</svg>
