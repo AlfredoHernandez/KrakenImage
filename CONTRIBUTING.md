@@ -8,7 +8,7 @@ For a security problem, read [Security](SECURITY.md) first. For any other bug, o
 
 - what you did, what you expected and what happened instead;
 - the smallest code that shows the bug, and the image URL if it is public;
-- the platform and its version, the Xcode version, and the commit of KrakenImage that you use.
+- the platform and its version, the Xcode version, and the version of KrakenImage that you use.
 
 Leave out tokens and private URLs. For a large change, open an issue before you write the code, so that we can agree on it first.
 

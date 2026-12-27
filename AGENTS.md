@@ -6,7 +6,8 @@ Open source Swift package that loads and shows web images in SwiftUI, with the `
 
 - Branch names use the `feature/`, `fix/`, `chore/` or `docs/` prefix.
 - PR titles start with the ticket, such as `[KIMG-1]`. Commit subjects have no ticket prefix.
-- The package has no version tags yet. Tagging is a release: ask first.
+- Tagging is a release: ask first. A tag is the version alone, such as `0.1.0`, on the squash commit of the release PR on `main`. There is no store. The version lives in `CHANGELOG.md` and in the installation section of `README.md`.
+- Before 1.0.0, a minor version can break the API and a patch version only has fixes. 1.0.0 waits until the package was tried on a real iPhone.
 
 ## Map
 
@@ -29,7 +30,7 @@ Open source Swift package that loads and shows web images in SwiftUI, with the `
 - `Tests/KrakenImageTests/Fixtures/`: HEIC images for tests. Never encode HEIC in a test: `TestImage.storedHEIC` says why.
 - `Sources/KrakenImage/Documentation.docc/`: the DocC catalog. `KrakenImage.md` is its first page and groups every public symbol in topics, so add each new one there. The articles are `GettingStarted.md` and `CachingAndLoaders.md`. Links to the `View` modifiers start with `SwiftUICore/View/`.
 - `.spi.yml`: tells the Swift Package Index to build and host the documentation.
-- `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md` and `SECURITY.md`: for people who use the package or want to help, who do not have Atelier.
+- `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md` and `SECURITY.md`: for people who use the package or want to help, who do not have Atelier. `docs/images/` has the logo and the screenshots of the README. The kraken of `logo.svg` is also in `Example/KrakenImageExample/AppIcon.icon`, the icon of the example app in Icon Composer's format: change both together.
 - `Example/`: an iPhone, iPad and Mac app that uses the package from this folder, to teach it in short lessons and to try changes. It is not part of the package. Xcode syncs its folder, so a new file needs no change in the project. `Lesson` has the title and the text of each lesson, and each one has its own folder with its screen. `Shared/` has the photos and `LessonPage`, the layout of every lesson: text, result and code. The code that a lesson shows is a string that nothing compiles, so change it when the public API changes. The previews use no network, except the ones of `LessonList`. `RetryScreen`, `OwnLoaderScreen` and `WithoutViewScreen` have no preview, because they would need the network. `Config.xcconfig` has the bundle ID, and an ignored `Local.xcconfig` can change it and set a team.
 
 ## Project commands
