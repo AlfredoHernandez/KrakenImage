@@ -1,6 +1,21 @@
-# KrakenImage 🐙
+<p align="center">
+	<img src="docs/images/logo.svg" width="140" alt="KrakenImage logo: a white kraken on blue">
+</p>
 
-KrakenImage 🐙 is a library for showing images from the web in SwiftUI.
+<h1 align="center">KrakenImage</h1>
+
+<p align="center">
+	Load, cache and show images from the web in SwiftUI.<br>
+	One view, every Apple platform, no dependencies.
+</p>
+
+<p align="center">
+	<a href="https://github.com/AlfredoHernandez/KrakenImage/actions/workflows/ci.yml"><img src="https://github.com/AlfredoHernandez/KrakenImage/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+	<a href="https://github.com/AlfredoHernandez/KrakenImage/releases"><img src="https://img.shields.io/github/v/release/AlfredoHernandez/KrakenImage" alt="Latest release"></a>
+	<a href="#requirements"><img src="https://img.shields.io/badge/Swift-6.2-F05138" alt="Swift 6.2"></a>
+	<a href="#requirements"><img src="https://img.shields.io/badge/platforms-iOS%20%7C%20macOS%20%7C%20tvOS%20%7C%20watchOS%20%7C%20visionOS-2FA8F0" alt="Platforms: iOS, macOS, tvOS, watchOS and visionOS"></a>
+	<a href="LICENSE"><img src="https://img.shields.io/github/license/AlfredoHernandez/KrakenImage" alt="MIT license"></a>
+</p>
 
 ```swift
 import KrakenImage
@@ -17,10 +32,14 @@ struct AvatarView: View {
 }
 ```
 
-<p>
+<p align="center">
 	<img src="docs/images/prefetch.jpg" width="240" alt="The Prefetch lesson of the example app: a row of photos and the code that loads the next ones">
 	<img src="docs/images/animated-images.jpg" width="240" alt="The Animated Images lesson of the example app: a GIF of a sun over green hills and the line of code that shows it">
 </p>
+
+**Contents:** [Features](#features) · [Requirements](#requirements) · [Installation](#installation) · [Basic uses](#basic-uses) · [Image size](#image-size) · [Animated images](#animated-images) · [Accessibility](#accessibility) · [Cache](#cache) · [Prefetch](#prefetch) · [Without a view](#load-an-image-without-a-view) · [Your own loader](#use-your-own-loader) · [Previews and tests](#previews-and-tests) · [Example app](#example-app)
+
+## Features
 
 - Shows a spinner while the image loads and a button to try again if it fails, or your own views.
 - Loads the images on screen again on its own when the device was offline and the connection returns, except on watchOS.
@@ -41,37 +60,58 @@ A widget cannot use `RemoteImage`, because its views do not wait for an image: [
 
 ## Installation
 
-There is no release yet: version 1.0.0 is coming, and the API can change before it. Until then, use the `main` branch.
+KrakenImage is new. Until version 1.0.0, a minor version, such as 0.2.0, can change the API, so the steps below only accept the fixes of 0.1. It was tried on iPhone and iPad simulators and on a Mac, but not yet on a real iPhone. The tvOS, watchOS and visionOS versions build, but nobody has tried them on screen.
 
-**In Xcode:** choose File > Add Package Dependencies, enter `https://github.com/AlfredoHernandez/KrakenImage.git`, and set the dependency rule to the branch `main`.
+**In Xcode:** choose File > Add Package Dependencies, enter `https://github.com/AlfredoHernandez/KrakenImage.git`, and set the dependency rule to "Up to Next Minor Version" from `0.1.0`.
 
 **In `Package.swift`:** add the package, and the product to your target. The `platforms` of your package must be at least the ones above:
 
 ```swift
 dependencies: [
-	.package(url: "https://github.com/AlfredoHernandez/KrakenImage.git", branch: "main"),
+	.package(url: "https://github.com/AlfredoHernandez/KrakenImage.git", .upToNextMinor(from: "0.1.0")),
 ],
 targets: [
 	.target(name: "MyApp", dependencies: ["KrakenImage"]),
 ],
 ```
 
-## Show an image
+## Basic uses
 
-Give `RemoteImage` a frame or an aspect ratio, because its size can change when the image arrives.
-
-To save memory, the image keeps only the pixels that it needs to cover its view on the display. If the view gets much larger, the image loads again, and the old one shows until then.
-
-To use another size, such as for an image that zooms, set `targetSize` in points, or `.zero` to keep all the pixels:
+**Show the whole image.** Give `RemoteImage` a frame or an aspect ratio, because its size can change when the image arrives:
 
 ```swift
-RemoteImage(url: url, targetSize: CGSize(width: 800, height: 600))
-	.scaleEffect(zoom)
+RemoteImage(url: url)
+	.frame(height: 200)
 ```
 
-To protect the memory from huge images, one with more than 50 million pixels gets smaller, and one with more than 200 million, or a GIF with more than 50 million, does not load. These limits can change in any version.
+**Fill a shape**, and cut what does not fit:
 
-To use your own views, switch over the phase:
+```swift
+RemoteImage(url: url, contentMode: .fill)
+	.frame(width: 120, height: 120)
+	.clipShape(.rect(cornerRadius: 16))
+```
+
+**Say what the image shows** to people who use VoiceOver:
+
+```swift
+RemoteImage(url: url, label: Text("The beach at sunset"))
+```
+
+**Show images in a list:**
+
+```swift
+List(photos) { photo in
+	HStack {
+		RemoteImage(url: photo.url, contentMode: .fill)
+			.frame(width: 60, height: 60)
+			.clipShape(.rect(cornerRadius: 8))
+		Text(photo.title)
+	}
+}
+```
+
+**Use your own views** for each phase of the load:
 
 ```swift
 RemoteImage(url: url, targetSize: CGSize(width: 80, height: 80), label: Text("Profile photo")) { phase in
@@ -88,6 +128,27 @@ RemoteImage(url: url, targetSize: CGSize(width: 80, height: 80), label: Text("Pr
 Your own views can show the image at any size, so without a target size it keeps all its pixels.
 
 A minor version can add phases, and `@unknown default` is for those. To tell the user why an image did not load, show the `localizedDescription` of the error. If your own loader throws its own errors, make them conform to `LocalizedError`.
+
+**Clear the images**, such as when the user signs out:
+
+```swift
+ImageCache.shared.removeAll()
+```
+
+The images on screen stay. [Cache](#cache) says how to load them again.
+
+## Image size
+
+To save memory, the image keeps only the pixels that it needs to cover its view on the display. If the view gets much larger, the image loads again, and the old one shows until then.
+
+To use another size, such as for an image that zooms, set `targetSize` in points, or `.zero` to keep all the pixels:
+
+```swift
+RemoteImage(url: url, targetSize: CGSize(width: 800, height: 600))
+	.scaleEffect(zoom)
+```
+
+To protect the memory from huge images, one with more than 50 million pixels gets smaller, and one with more than 200 million, or a GIF with more than 50 million, does not load. These limits can change in any version.
 
 ## Animated images
 

@@ -4,6 +4,10 @@ This file lists the changes that matter to apps that use the package. Its format
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-27
+
+The first release. Until 1.0.0, a minor version can change the API. The package was tried on iPhone and iPad simulators and on a Mac, but not yet on a real iPhone.
+
 The package is now for SwiftUI only. This section compares it with the old UIKit version, which had no release: it was on the `main` branch until commit `d987bb0`.
 
 ### Added
@@ -32,6 +36,8 @@ The package is now for SwiftUI only. This section compares it with the old UIKit
 ### Changed
 
 - **Breaking:** the package needs iOS 17 instead of iOS 13, and Swift 6.2 instead of Swift 5.7.
+- The image keeps its aspect ratio and, by default, fits inside the view. The UIKit version stretched it. Use `contentMode: .fill` to cover the view and cut what does not fit.
+- Data that is not an image is a failure, with a button to try again. The UIKit version showed an empty view.
 - Every HTTP status code from 200 to 299 is a success, not only 200.
 
 ### Removed
@@ -52,4 +58,5 @@ The package is now for SwiftUI only. This section compares it with the old UIKit
 | `KrakenImageDataLoader.loadImageData(from:completion:)` | `ImageDataLoader.data(from:)`, which is `async throws` and returns the data. The type must also be `Hashable` and `Sendable`. |
 | `KrakenImageDataLoaderTask.cancel()` | The task that calls the loader is cancelled, and the loader throws `CancellationError`. |
 
-[Unreleased]: https://github.com/AlfredoHernandez/KrakenImage/commits/main
+[Unreleased]: https://github.com/AlfredoHernandez/KrakenImage/compare/0.1.0...main
+[0.1.0]: https://github.com/AlfredoHernandez/KrakenImage/releases/tag/0.1.0
