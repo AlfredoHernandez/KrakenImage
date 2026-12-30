@@ -12,18 +12,20 @@ struct LessonPage<Demo: View, Controls: View>: View {
 	@ViewBuilder let controls: Controls
 
 	var body: some View {
-		if Controls.self == EmptyView.self {
-			page
-		} else {
-			page.floatingControls { controls }
+		Group {
+			if Controls.self == EmptyView.self {
+				page
+			} else {
+				page.floatingControls { controls }
+			}
 		}
+		.oceanTheme()
 	}
 
 	private var page: some View {
 		ScrollView {
 			VStack(alignment: .leading, spacing: 24) {
 				Text(lesson.summary)
-					.foregroundStyle(.secondary)
 				VStack(spacing: 16) {
 					demo
 				}

@@ -18,7 +18,7 @@ struct PhotoCardContent: View {
 		}
 		.multilineTextAlignment(.center)
 		.frame(maxWidth: Self.size.width)
-		.background(.fill.quaternary)
+		.background(Color.card)
 		.clipShape(.rect(cornerRadius: 16))
 	}
 
@@ -27,7 +27,7 @@ struct PhotoCardContent: View {
 		switch phase {
 		case .empty:
 			Text("No photo yet")
-				.foregroundStyle(.secondary)
+				.foregroundStyle(Color.mist)
 
 		case .loading:
 			ProgressView("Loading photo…")
@@ -66,6 +66,7 @@ private struct PhasesPreview: View {
 			PhotoCardContent(phase: .loading)
 			PhotoCardContent(phase: .failure(ImageLoadingError.unexpectedStatusCode(404)) {})
 		}
+		.oceanTheme()
 	}
 }
 #endif
