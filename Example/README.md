@@ -2,7 +2,7 @@
 
 An app for iPhone, iPad and Mac that teaches the package of this repo in ten short lessons. Each one shows a result that you can try and the code that makes it, with a button to copy it.
 
-Open `KrakenImageExample.xcodeproj` in Xcode 26 or later, choose the `KrakenImageExample` scheme and a simulator or "My Mac", and run. Xcode also lists the `KrakenImage` scheme, which only builds the package. On iOS 26 and macOS 26 or later, the controls use Liquid Glass.
+Open `KrakenImageExample.xcodeproj` in Xcode 26 or later, choose the `KrakenImageExample` scheme and a simulator or "My Mac", and run. Xcode also lists the `KrakenImage` scheme, which only builds the package. On iOS 26 and macOS 26 or later, the controls use Liquid Glass. The app is always dark.
 
 **Basics**
 

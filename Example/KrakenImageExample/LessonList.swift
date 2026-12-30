@@ -14,19 +14,28 @@ struct LessonList: View {
 				ForEach(Lesson.Group.allCases) { group in
 					Section(group.rawValue) {
 						ForEach(group.lessons) { lesson in
-							Label(lesson.title, systemImage: lesson.systemImage)
+							Label {
+								Text(lesson.title)
+							} icon: {
+								Image(systemName: lesson.systemImage)
+									.foregroundStyle(Color.turquoise)
+							}
+							.lessonRow(isInSidebar: horizontalSizeClass == .regular, isSelected: lesson == selection)
 						}
 					}
 				}
 				Section {
 					Text("Photos from picsum.photos, under the Unsplash license.")
 						.font(.footnote)
-						.foregroundStyle(.secondary)
+						.foregroundStyle(Color.mist)
 						.lineLimit(nil)
 						.fixedSize(horizontal: false, vertical: true)
 						.selectionDisabled()
+						.listRowBackground(Color.clear)
 				}
 			}
+			.scrollContentBackground(.hidden)
+			.oceanTheme()
 			.navigationTitle("KrakenImage")
 			.navigationSplitViewColumnWidth(min: 200, ideal: 230)
 		} detail: {
@@ -36,6 +45,7 @@ struct LessonList: View {
 					LessonScreen(lesson: selection)
 				} else {
 					ContentUnavailableView("Choose a Lesson", systemImage: "photo.on.rectangle")
+						.oceanTheme()
 				}
 			}
 		}
@@ -45,6 +55,22 @@ struct LessonList: View {
 				selection = .showImage
 			}
 		}
+	}
+}
+
+private extension View {
+	@ViewBuilder
+	func lessonRow(isInSidebar: Bool, isSelected: Bool) -> some View {
+		#if os(macOS)
+		self
+		#else
+		if isInSidebar {
+			// A row with its own background does not show the selection of the system.
+			listRowBackground(Capsule().fill(isSelected ? Color.turquoise.opacity(0.25) : .clear))
+		} else {
+			listRowBackground(Color.card)
+		}
+		#endif
 	}
 }
 

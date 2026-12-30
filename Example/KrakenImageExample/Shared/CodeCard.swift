@@ -14,7 +14,7 @@ struct CodeCard: View {
 			HStack {
 				Text("Swift")
 					.font(.footnote)
-					.foregroundStyle(.secondary)
+					.foregroundStyle(Color.mist)
 				Spacer()
 				Button(isCopied ? "Copied" : "Copy Code", systemImage: isCopied ? "checkmark" : "doc.on.doc", action: copy)
 					.labelStyle(.iconOnly)
@@ -36,7 +36,7 @@ struct CodeCard: View {
 			}
 			.scrollIndicators(.hidden)
 		}
-		.background(.fill.quaternary, in: .rect(cornerRadius: 20))
+		.background(Color.card, in: .rect(cornerRadius: 20))
 		.clipShape(.rect(cornerRadius: 20))
 		.task(id: copyCount) {
 			guard isCopied else { return }
@@ -62,4 +62,5 @@ struct CodeCard: View {
 #Preview {
 	CodeCard(code: "RemoteImage(url: url)\n\t.frame(height: 200)")
 		.padding()
+		.oceanTheme()
 }

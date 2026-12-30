@@ -37,4 +37,5 @@ struct GlassPicker<Value: Hashable>: View {
 	@Previewable @State var selection = 1
 	GlassPicker("Number", selection: $selection, options: [(1, "One"), (2, "Two")])
 		.padding()
+		.oceanTheme()
 }

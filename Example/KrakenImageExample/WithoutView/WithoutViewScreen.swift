@@ -23,9 +23,9 @@ struct WithoutViewScreen: View {
 			} else {
 				Image(systemName: "photo")
 					.font(.largeTitle)
-					.foregroundStyle(.secondary)
+					.foregroundStyle(Color.mist)
 					.frame(maxWidth: .infinity, maxHeight: .infinity)
-					.background(.fill.quaternary)
+					.background(Color.card)
 					.photoShape(maxWidth: 240)
 					.accessibilityHidden(true)
 			}
