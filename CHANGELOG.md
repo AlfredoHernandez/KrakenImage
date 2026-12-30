@@ -4,6 +4,10 @@ This file lists the changes that matter to apps that use the package. Its format
 
 ## [Unreleased]
 
+### Fixed
+
+- An image whose load failed because the connection was lost for a short time now loads again on its own, also when the connection returned before the load failed.
+
 ## [0.1.0] - 2026-12-27
 
 The first release. Until 1.0.0, a minor version can change the API. The package was tried on iPhone and iPad simulators and on a Mac, but not yet on a real iPhone.

@@ -35,6 +35,11 @@ final class RemoteImageModel {
 		return bestImage(for: request, in: pipeline).map(State.loaded) ?? .loading
 	}
 
+	func needsLoad(_ request: ImageRequest?, in pipeline: ImagePipeline) -> Bool {
+		guard let request else { return false }
+		return bestImage(for: request, in: pipeline).map(request.isSatisfied) != true
+	}
+
 	/// Does nothing when the image that shows has enough pixels. If not, that image stays until the new one arrives,
 	/// also when the new load fails.
 	func load(_ request: ImageRequest?, with pipeline: ImagePipeline) async {
@@ -65,10 +70,12 @@ final class RemoteImageModel {
 
 	/// Does nothing unless the last load failed because of the connection. A connection that was never lost starts no load,
 	/// because a server that is down would fail again and repeat without end.
-	func retryWhenConnectionReturns(_ monitor: any ConnectionMonitor) async {
+	///
+	/// Get the statuses before the load starts, because the connection can be lost and return while it runs.
+	func retryWhenConnectionReturns(_ statuses: AsyncStream<Bool>) async {
 		guard case let .failure(error) = finishedLoad?.result, isConnectionFailure(error) else { return }
 		var isLost = false
-		for await isConnected in monitor.connectionStatuses() {
+		for await isConnected in statuses {
 			// A stream still gives the values of its buffer to a cancelled task.
 			guard !Task.isCancelled else { return }
 			if isConnected, isLost {

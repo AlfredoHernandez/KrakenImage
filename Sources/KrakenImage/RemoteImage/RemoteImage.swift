@@ -69,8 +69,11 @@ public struct RemoteImage<Content: View>: View {
 		.task(id: LoadID(key: request.map(pipeline.key), attempt: model.attempt)) {
 			// Without the size of the view there is no request yet, and to load nil would remove the image that shows.
 			guard url == nil || request != nil else { return }
+			let connectionStatuses = model.needsLoad(request, in: pipeline) ? connectionMonitor.connectionStatuses() : nil
 			await model.load(request, with: pipeline)
-			await model.retryWhenConnectionReturns(connectionMonitor)
+			if let connectionStatuses {
+				await model.retryWhenConnectionReturns(connectionStatuses)
+			}
 		}
 		.task(id: animatedImage.map(ObjectIdentifier.init)) {
 			await animator.play(animatedImage, on: animationEnvironment.clock)
