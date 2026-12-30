@@ -4,15 +4,22 @@ This file lists the changes that matter to apps that use the package. Its format
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-30
+
 ### Added
 
-- `ImageCache.diskLifetime`, to choose how long an image on disk shows without a request, also offline, instead of following the HTTP cache headers.
-- `URLSessionImageDataLoader(downloadLimit:)`, to stop the download of a file that is too large, with the new error `ImageLoadingError.tooManyBytes`.
-- `ImageCache.retryFailedImages()`, to load again every image on screen that failed, with one call.
+- `ImageCache.diskLifetime`, to choose how long an image on disk shows without a request, also offline, instead of following the HTTP cache headers. It also keeps images that the server asks not to store. An older image, or one that was saved without a lifetime, first asks the server if it changed, so it needs a connection. It works with the default loader, also inside a loader of your own. Set it each time that the app starts.
+- `URLSessionImageDataLoader(downloadLimit:)` and `URLSessionImageDataLoader(session:downloadLimit:)`, to stop the download of a file that is larger than a limit in bytes, with the new error `ImageLoadingError.tooManyBytes`. By default, there is no limit.
+- `ImageCache.retryFailedImages()`, to load again, with one call, every `RemoteImage` on screen that shows a failure. It does not repeat a failed prefetch or `image(from:targetPixelSize:loader:)`.
+
+### Changed
+
+- **Breaking:** `ImageLoadingError` has a new case, `tooManyBytes`. A `switch` that lists all the old cases needs the new one or `@unknown default`.
+- **Breaking:** code that passes an initializer of `URLSessionImageDataLoader` as a function, such as `URLSessionImageDataLoader.init`, needs a closure, such as `{ URLSessionImageDataLoader() }`. Normal calls do not change.
 
 ### Fixed
 
-- An image whose load failed because the connection was lost for a short time now loads again on its own, also when the connection returned before the load failed.
+- An image whose load failed because the connection was lost for a short time now loads again on its own, also when the connection returned before the load failed. As before, this does not work on watchOS.
 
 ## [0.1.0] - 2026-12-27
 
@@ -68,5 +75,6 @@ The package is now for SwiftUI only. This section compares it with the old UIKit
 | `KrakenImageDataLoader.loadImageData(from:completion:)` | `ImageDataLoader.data(from:)`, which is `async throws` and returns the data. The type must also be `Hashable` and `Sendable`. |
 | `KrakenImageDataLoaderTask.cancel()` | The task that calls the loader is cancelled, and the loader throws `CancellationError`. |
 
-[Unreleased]: https://github.com/AlfredoHernandez/KrakenImage/compare/0.1.0...main
+[Unreleased]: https://github.com/AlfredoHernandez/KrakenImage/compare/0.2.0...main
+[0.2.0]: https://github.com/AlfredoHernandez/KrakenImage/compare/0.1.0...0.2.0
 [0.1.0]: https://github.com/AlfredoHernandez/KrakenImage/releases/tag/0.1.0

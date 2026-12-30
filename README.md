@@ -60,15 +60,15 @@ A widget cannot use `RemoteImage`, because its views do not wait for an image: [
 
 ## Installation
 
-KrakenImage is new. Until version 1.0.0, a minor version, such as 0.2.0, can change the API, so the steps below only accept the fixes of 0.1. It was tried on iPhone and iPad simulators and on a Mac, but not yet on a real iPhone. The tvOS, watchOS and visionOS versions build, but nobody has tried them on screen.
+KrakenImage is new. Until version 1.0.0, a minor version, such as 0.3.0, can change the API, so the steps below only accept the fixes of 0.2. It was tried on iPhone and iPad simulators and on a Mac, but not yet on a real iPhone. The tvOS, watchOS and visionOS versions build, but nobody has tried them on screen.
 
-**In Xcode:** choose File > Add Package Dependencies, enter `https://github.com/AlfredoHernandez/KrakenImage.git`, and set the dependency rule to "Up to Next Minor Version" from `0.1.0`.
+**In Xcode:** choose File > Add Package Dependencies, enter `https://github.com/AlfredoHernandez/KrakenImage.git`, and set the dependency rule to "Up to Next Minor Version" from `0.2.0`.
 
 **In `Package.swift`:** add the package, and the product to your target. The `platforms` of your package must be at least the ones above:
 
 ```swift
 dependencies: [
-	.package(url: "https://github.com/AlfredoHernandez/KrakenImage.git", .upToNextMinor(from: "0.1.0")),
+	.package(url: "https://github.com/AlfredoHernandez/KrakenImage.git", .upToNextMinor(from: "0.2.0")),
 ],
 targets: [
 	.target(name: "MyApp", dependencies: ["KrakenImage"]),
