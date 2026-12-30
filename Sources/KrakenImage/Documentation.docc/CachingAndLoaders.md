@@ -10,7 +10,9 @@ Know what the package keeps, load images ahead and replace the loader.
 |---|---|---|
 | Limit | A sixteenth of the memory of the device, and never more than 256 MB | 200 MB, and 10 MB for each image |
 | Expiry | None | The HTTP cache headers, or your ``ImageCache/diskLifetime`` |
-| Loaders | All | The default one |
+| Loaders | All | The default one, also inside a loader of your own |
+
+With any other loader, also ``URLSessionImageDataLoader/init(session:downloadLimit:)``, the package keeps nothing on disk. After a new launch, each image downloads again, unless the `URLSession` of that loader stored it.
 
 To change the limits, set ``ImageCache/memoryLimit`` and ``ImageCache/diskLimit`` when the app starts, before the first image loads.
 
@@ -135,4 +137,4 @@ func cacheKey(for url: URL) -> URL {
 
 The method must return `URL`. With `URL?` or another name, the code compiles, but the key is still the whole URL. A loader that wraps another one must call its `cacheKey(for:)`, if it has one.
 
-If your loader has its own `URLSession`, that session decides what it stores, and ``ImageCache`` does not clear it.
+If your loader has its own `URLSession`, that session decides what it stores on disk, and ``ImageCache`` does not clear it. The memory limit counts, but ``ImageCache/diskLimit`` and ``ImageCache/diskLifetime`` do not.
