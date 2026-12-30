@@ -9,10 +9,18 @@ Know what the package keeps, load images ahead and replace the loader.
 | | In memory | On disk |
 |---|---|---|
 | Limit | A sixteenth of the memory of the device, and never more than 256 MB | 200 MB, and 10 MB for each image |
-| Expiry | None | The HTTP cache headers |
+| Expiry | None | The HTTP cache headers, or your ``ImageCache/diskLifetime`` |
 | Loaders | All | The default one |
 
 To change the limits, set ``ImageCache/memoryLimit`` and ``ImageCache/diskLimit`` when the app starts, before the first image loads.
+
+Many servers ask to keep an image for only a few minutes, and after that it does not show offline. To decide it yourself, set a lifetime at the same moment:
+
+```swift
+ImageCache.shared.diskLifetime = .seconds(30 * 24 * 60 * 60)
+```
+
+An image younger than that shows without a request. An older one asks the server if it changed, so it needs a connection.
 
 An image in memory does not expire, so give an image that changes a new URL, or remove the old one. If your loader has a cache key, the new URL needs a new key.
 

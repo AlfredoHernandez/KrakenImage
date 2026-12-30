@@ -70,6 +70,8 @@ final class StoredResponses {
 		}
 	}
 
+	var lifetime: Duration?
+
 	/// How many times the cache was cleared.
 	private var generation = 0
 	private var runningSources = [Source]()
@@ -79,9 +81,11 @@ final class StoredResponses {
 	/// says nothing about the response of another.
 	private var removedKeys = Set<ImageKey>()
 	private var usableResponses = UsableResponses(areUsableByDefault: true)
+	private let now: @Sendable () -> Date
 
-	init(cache: URLCache?) {
+	init(cache: URLCache?, now: @escaping @Sendable () -> Date) {
 		self.cache = cache
+		self.now = now
 	}
 
 	func removeAll() {
@@ -107,7 +111,9 @@ final class StoredResponses {
 		defer { endDownload(from: source) }
 		do {
 			let data = try await ResponseURLs.$current.withValue(source.responseURLs) {
-				try await HTTPCaching.$current.withValue(caching) { try await key.loader.data(from: source.url) }
+				try await DiskLifetime.$current.withValue(diskLifetime) {
+					try await HTTPCaching.$current.withValue(caching) { try await key.loader.data(from: source.url) }
+				}
 			}
 			return Download(data: data, source: source)
 		} catch {
@@ -143,6 +149,11 @@ final class StoredResponses {
 		case is CancellationError, ImageLoadingError.connectionFailed: false
 		default: true
 		}
+	}
+
+	private var diskLifetime: DiskLifetime? {
+		guard let cache, let lifetime else { return nil }
+		return DiskLifetime(duration: lifetime, cache: cache, now: now)
 	}
 
 	private func caching(for key: ImageKey) -> HTTPCaching {
