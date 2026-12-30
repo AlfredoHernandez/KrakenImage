@@ -14,7 +14,7 @@ struct DemoNote: View {
 	var body: some View {
 		Text(text)
 			.font(.callout)
-			.foregroundStyle(Color.mist)
+			.foregroundStyle(Color.secondaryText)
 			.multilineTextAlignment(.center)
 	}
 }

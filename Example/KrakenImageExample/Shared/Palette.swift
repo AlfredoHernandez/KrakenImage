@@ -5,15 +5,30 @@
 import SwiftUI
 
 extension Color {
-	static let abyss = Color(hex: 0x0B1020)
-	static let card = Color(hex: 0x141B33)
-	static let turquoise = Color(hex: 0x4DE1C1)
-	static let foam = Color(hex: 0xEAF0FF)
-	static let mist = Color(hex: 0xA9B4D0)
+	static let primaryText = Color(light: 0x0B1020, dark: 0xEAF0FF)
+	static let secondaryText = Color(light: 0x4A5878, dark: 0xA9B4D0)
+	static let brand = Color(light: 0x0A6E62, dark: 0x4DE1C1)
+	static let card = Color(light: 0xFFFFFF, dark: 0x141B33)
 
-	static let surface = Color(hex: 0x15505C)
-	static let twilight = Color(hex: 0x10294A)
-	static let trench = Color(hex: 0x03050C)
+	fileprivate static let oceanDepths = [
+		Color(light: 0xC9F0E8, dark: 0x15505C),
+		Color(light: 0xDDEBFA, dark: 0x10294A),
+		Color(light: 0xEAF0FF, dark: 0x0B1020),
+		Color(light: 0xF8FAFF, dark: 0x03050C),
+	]
+
+	private init(light: UInt32, dark: UInt32) {
+		#if os(macOS)
+		self.init(nsColor: NSColor(name: nil) { appearance in
+			let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+			return NSColor(Color(hex: isDark ? dark : light))
+		})
+		#else
+		self.init(uiColor: UIColor { traits in
+			UIColor(Color(hex: traits.userInterfaceStyle == .dark ? dark : light))
+		})
+		#endif
+	}
 
 	private init(hex: UInt32) {
 		self.init(
@@ -25,14 +40,12 @@ extension Color {
 }
 
 extension View {
-	/// The palette has only dark backgrounds, so the app is always dark.
 	func oceanTheme() -> some View {
-		foregroundStyle(Color.foam)
-			.tint(.turquoise)
+		foregroundStyle(Color.primaryText)
+			.tint(.brand)
 			.background {
-				LinearGradient(colors: [.surface, .twilight, .abyss, .trench], startPoint: .top, endPoint: .bottom)
+				LinearGradient(colors: Color.oceanDepths, startPoint: .top, endPoint: .bottom)
 					.ignoresSafeArea()
 			}
-			.preferredColorScheme(.dark)
 	}
 }
