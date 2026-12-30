@@ -23,7 +23,7 @@ struct WithoutViewScreen: View {
 			} else {
 				Image(systemName: "photo")
 					.font(.largeTitle)
-					.foregroundStyle(Color.mist)
+					.foregroundStyle(Color.secondaryText)
 					.frame(maxWidth: .infinity, maxHeight: .infinity)
 					.background(Color.card)
 					.photoShape(maxWidth: 240)

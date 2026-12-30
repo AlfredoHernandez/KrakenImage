@@ -14,7 +14,7 @@ struct CodeCard: View {
 			HStack {
 				Text("Swift")
 					.font(.footnote)
-					.foregroundStyle(Color.mist)
+					.foregroundStyle(Color.secondaryText)
 				Spacer()
 				Button(isCopied ? "Copied" : "Copy Code", systemImage: isCopied ? "checkmark" : "doc.on.doc", action: copy)
 					.labelStyle(.iconOnly)

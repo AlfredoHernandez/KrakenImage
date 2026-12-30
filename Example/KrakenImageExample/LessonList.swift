@@ -18,7 +18,7 @@ struct LessonList: View {
 								Text(lesson.title)
 							} icon: {
 								Image(systemName: lesson.systemImage)
-									.foregroundStyle(Color.turquoise)
+									.foregroundStyle(Color.brand)
 							}
 							.lessonRow(isInSidebar: horizontalSizeClass == .regular, isSelected: lesson == selection)
 						}
@@ -27,7 +27,7 @@ struct LessonList: View {
 				Section {
 					Text("Photos from picsum.photos, under the Unsplash license.")
 						.font(.footnote)
-						.foregroundStyle(Color.mist)
+						.foregroundStyle(Color.secondaryText)
 						.lineLimit(nil)
 						.fixedSize(horizontal: false, vertical: true)
 						.selectionDisabled()
@@ -66,7 +66,7 @@ private extension View {
 		#else
 		if isInSidebar {
 			// A row with its own background does not show the selection of the system.
-			listRowBackground(Capsule().fill(isSelected ? Color.turquoise.opacity(0.25) : .clear))
+			listRowBackground(Capsule().fill(isSelected ? Color.brand.opacity(0.25) : .clear))
 		} else {
 			listRowBackground(Color.card)
 		}

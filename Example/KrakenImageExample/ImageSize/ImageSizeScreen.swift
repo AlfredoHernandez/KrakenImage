@@ -69,7 +69,7 @@ private struct MemoryCard<Photo: View>: View {
 				.font(.headline)
 			Text(memory)
 				.monospacedDigit()
-				.foregroundStyle(Color.mist)
+				.foregroundStyle(Color.secondaryText)
 		}
 	}
 }

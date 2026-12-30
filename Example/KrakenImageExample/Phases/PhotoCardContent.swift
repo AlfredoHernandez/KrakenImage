@@ -27,7 +27,7 @@ struct PhotoCardContent: View {
 		switch phase {
 		case .empty:
 			Text("No photo yet")
-				.foregroundStyle(Color.mist)
+				.foregroundStyle(Color.secondaryText)
 
 		case .loading:
 			ProgressView("Loading photo…")
