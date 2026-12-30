@@ -1,14 +1,35 @@
 {
-  "fill" : {
-    "linear-gradient" : [
-      "srgb:0.30980,0.72157,1.00000,1.00000",
-      "srgb:0.03922,0.42353,1.00000,1.00000"
-    ]
-  },
+  "fill-specializations" : [
+    {
+      "value" : {
+        "linear-gradient" : [
+          "srgb:0.08235,0.31373,0.36078,1.00000",
+          "srgb:0.04314,0.06275,0.12549,1.00000"
+        ]
+      }
+    },
+    {
+      "appearance" : "dark",
+      "value" : {
+        "linear-gradient" : [
+          "srgb:0.04314,0.06275,0.12549,1.00000",
+          "srgb:0.01176,0.01961,0.04706,1.00000"
+        ]
+      }
+    }
+  ],
   "groups" : [
     {
       "layers" : [
         {
+          "fill-specializations" : [
+            {
+              "appearance" : "tinted",
+              "value" : {
+                "solid" : "srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            }
+          ],
           "image-name" : "Kraken.svg",
           "name" : "Kraken"
         }

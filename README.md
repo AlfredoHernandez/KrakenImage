@@ -1,5 +1,5 @@
 <p align="center">
-	<img src="docs/images/logo.svg" width="140" alt="KrakenImage logo: a white kraken on blue">
+	<img src="docs/images/logo.svg" width="140" alt="KrakenImage logo: a turquoise kraken on dark teal">
 </p>
 
 <h1 align="center">KrakenImage</h1>
