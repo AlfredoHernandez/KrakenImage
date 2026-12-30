@@ -77,6 +77,17 @@ Button("Reload images") {
 }
 ```
 
+## Show animated images
+
+Animated images, such as GIFs, play on their own, also with your own views: the image of ``RemoteImagePhase/success(_:)`` changes with each frame. To show only the first frame, use ``SwiftUICore/View/imageAnimationDisabled(_:)``:
+
+```swift
+RemoteImage(url: url)
+	.imageAnimationDisabled()
+```
+
+``ImageCache/image(from:targetPixelSize:loader:)`` always gives only the first frame.
+
 ## Next steps
 
 <doc:CachingAndLoaders> explains what the package keeps, how to load images ahead and how to load the data your way.
