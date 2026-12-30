@@ -53,6 +53,7 @@ public final class ImageCache {
 	/// To clear the cache is to replace the store, so a load that is still running cannot fill the new one.
 	private(set) var store: ImageStore
 	let storedResponses: StoredResponses
+	let failedImageRetries = FailedImageRetries()
 	private let makeMemoryCache: @MainActor () -> any ImageMemoryCache
 
 	init(
@@ -80,6 +81,15 @@ public final class ImageCache {
 	) async throws -> CGImage {
 		let targetSize = targetPixelSize.flatMap { PixelSize(points: $0, scale: 1) }
 		return try await ImagePipeline(loader: loader, cache: self).image(for: ImageRequest(url: url, targetSize: targetSize)).cgImage
+	}
+
+	/// Makes every `RemoteImage` on screen that shows a failure load again, such as for one button that reloads a whole
+	/// list. The images that loaded, or load now, do not change.
+	///
+	/// It also counts for the views inside `imageCacheDisabled(_:)` and for the ones with a loader of your own. It does not
+	/// repeat a `prefetchImages(_:targetSize:)` nor an `image(from:targetPixelSize:loader:)` that failed.
+	public func retryFailedImages() {
+		failedImageRetries.request()
 	}
 
 	/// Removes one image, such as a photo that changed under the same URL, so the next load asks the server for it.

@@ -75,6 +75,7 @@ public struct RemoteImage<Content: View>: View {
 				await model.retryWhenConnectionReturns(connectionStatuses)
 			}
 		}
+		.modifier(FailedImageRetry(retry: model.retry))
 		.task(id: animatedImage.map(ObjectIdentifier.init)) {
 			await animator.play(animatedImage, on: animationEnvironment.clock)
 		}
