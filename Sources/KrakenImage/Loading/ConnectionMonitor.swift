@@ -6,7 +6,8 @@ import Dispatch
 import Network
 
 protocol ConnectionMonitor: Sendable {
-	/// Says if the device has a connection now, and then each time that it can have changed.
+	/// Says if the device has a connection now, and then each time that it can have changed. The stream keeps the values
+	/// that nobody has read yet.
 	func connectionStatuses() -> AsyncStream<Bool>
 }
 
