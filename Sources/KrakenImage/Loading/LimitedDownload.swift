@@ -33,6 +33,10 @@ final class LimitedDownload: NSObject, URLSessionDataDelegate {
 		let task = session.dataTask(with: request)
 		task.delegate = LimitedDownload(limit: limit, output: continuation)
 		continuation.onTermination = { _ in task.cancel() }
+		// The session of an app can cancel the task before it has its delegate, which then never gets the end.
+		if task.state != .suspended {
+			continuation.finish(throwing: URLError(.cancelled))
+		}
 		task.resume()
 		for try await output in outputs {
 			return output
