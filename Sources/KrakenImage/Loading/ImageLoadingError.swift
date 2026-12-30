@@ -18,4 +18,6 @@ public enum ImageLoadingError: Error, Equatable, Sendable {
 	case invalidImageData
 	/// The limit is 200 million pixels, or 50 million for a GIF. It can change in any version.
 	case tooManyPixels
+	/// The file passes the `downloadLimit` of the `URLSessionImageDataLoader`.
+	case tooManyBytes
 }

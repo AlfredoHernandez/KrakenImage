@@ -12,6 +12,8 @@ final class URLProtocolStub: URLProtocol {
 		case http(status: Int, data: Data, finalURL: URL? = nil)
 		/// Answers 304 without data to a request that already has this `ETag`.
 		case tagged(String, data: Data, finalURL: URL? = nil)
+		/// Sends the data and never ends. `URLSession` delivers nothing until it has more than 512 bytes.
+		case endless(data: Data, declaredLength: Int? = nil)
 		case failure(any Error)
 		case pending
 	}
@@ -87,6 +89,10 @@ final class URLProtocolStub: URLProtocol {
 			let isKnown = request.value(forHTTPHeaderField: "If-None-Match") == tag
 			send(status: isKnown ? 304 : 200, data: isKnown ? Data() : data, headers: ["ETag": tag], from: finalURL ?? url)
 
+		case let .endless(data, declaredLength):
+			let headers = declaredLength.map { ["Content-Length": String($0)] }
+			send(status: 200, data: data, headers: headers, from: url, isComplete: false)
+
 		case let .failure(error):
 			client?.urlProtocol(self, didFailWithError: error)
 
@@ -108,13 +114,15 @@ final class URLProtocolStub: URLProtocol {
 		}
 	}
 
-	private func send(status: Int, data: Data, headers: [String: String]? = nil, from url: URL) {
+	private func send(status: Int, data: Data, headers: [String: String]? = nil, from url: URL, isComplete: Bool = true) {
 		guard let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: headers) else {
 			client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
 			return
 		}
 		client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
 		client?.urlProtocol(self, didLoad: data)
-		client?.urlProtocolDidFinishLoading(self)
+		if isComplete {
+			client?.urlProtocolDidFinishLoading(self)
+		}
 	}
 }
