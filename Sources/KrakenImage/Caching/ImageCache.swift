@@ -9,7 +9,7 @@ import Foundation
 /// default loader, also as downloaded on disk.
 ///
 /// An image in memory does not follow the HTTP expiry: it stays until the limit or the system asks for its memory, the
-/// app quits or you remove it. Images on disk follow it.
+/// app quits or you remove it. Images on disk follow it, unless you set `diskLifetime`.
 @MainActor
 public final class ImageCache {
 	public static let shared = ImageCache(diskCache: .images) { SystemImageMemoryCache(limit: defaultMemoryLimit) }
@@ -36,13 +36,31 @@ public final class ImageCache {
 		set { storedResponses.limit = max(0, newValue) }
 	}
 
+	/// How long an image on disk shows without a request, also with no connection. An older one asks the server again. Its
+	/// file stays until the server sends another one or the limit needs the space.
+	///
+	/// Nil, the default, follows the HTTP cache headers of each image. A lifetime replaces them, so it also keeps the images
+	/// that the server asks not to store. It counts from the last answer of the server. A loader with its own `URLSession`
+	/// ignores it.
+	///
+	/// The app does not remember it, so set it each time that the app starts, before the first image loads. An image that
+	/// was already on disk without a lifetime asks the server once more.
+	public var diskLifetime: Duration? {
+		get { storedResponses.lifetime }
+		set { storedResponses.lifetime = newValue }
+	}
+
 	/// To clear the cache is to replace the store, so a load that is still running cannot fill the new one.
 	private(set) var store: ImageStore
 	let storedResponses: StoredResponses
 	private let makeMemoryCache: @MainActor () -> any ImageMemoryCache
 
-	init(diskCache: URLCache?, makeMemoryCache: @escaping @MainActor () -> any ImageMemoryCache) {
-		storedResponses = StoredResponses(cache: diskCache)
+	init(
+		diskCache: URLCache?,
+		now: @escaping @Sendable () -> Date = { .now },
+		makeMemoryCache: @escaping @MainActor () -> any ImageMemoryCache,
+	) {
+		storedResponses = StoredResponses(cache: diskCache, now: now)
 		self.makeMemoryCache = makeMemoryCache
 		store = ImageStore(images: makeMemoryCache(), storedResponses: storedResponses)
 	}

@@ -10,6 +10,8 @@ final class URLProtocolStub: URLProtocol {
 	enum Response: Sendable {
 		/// With a final URL, the response is the one after a redirect.
 		case http(status: Int, data: Data, finalURL: URL? = nil)
+		/// Answers 304 without data to a request that already has this `ETag`.
+		case tagged(String, data: Data)
 		case failure(any Error)
 		case pending
 	}
@@ -22,10 +24,10 @@ final class URLProtocolStub: URLProtocol {
 	private struct Registration: Sendable {
 		let response: Response
 		let events: AsyncStream<Event>.Continuation
-		var cachePolicies = [URLRequest.CachePolicy]()
+		var requests = [URLRequest]()
 
 		var hasStarted: Bool {
-			!cachePolicies.isEmpty
+			!requests.isEmpty
 		}
 	}
 
@@ -38,8 +40,17 @@ final class URLProtocolStub: URLProtocol {
 		return (url, events)
 	}
 
+	static func requests(for url: URL) -> [URLRequest] {
+		registrations.withLock { $0[url]?.requests ?? [] }
+	}
+
 	static func cachePolicies(for url: URL) -> [URLRequest.CachePolicy] {
-		registrations.withLock { $0[url]?.cachePolicies ?? [] }
+		requests(for: url).map(\.cachePolicy)
+	}
+
+	/// The `ETag` that each request says it already has.
+	static func knownTags(for url: URL) -> [String?] {
+		requests(for: url).map { $0.value(forHTTPHeaderField: "If-None-Match") }
 	}
 
 	/// Lets a waiting test fail at once when the load ends without a request. After a start it does
@@ -60,7 +71,7 @@ final class URLProtocolStub: URLProtocol {
 	}
 
 	override func startLoading() {
-		guard let url = request.url, let response = Self.start(url, cachePolicy: request.cachePolicy) else {
+		guard let url = request.url, let response = Self.start(url, with: request) else {
 			client?.urlProtocol(self, didFailWithError: URLError(.unsupportedURL))
 			return
 		}
@@ -68,8 +79,14 @@ final class URLProtocolStub: URLProtocol {
 		switch response {
 		case let .http(status, data, finalURL):
 			send(status: status, data: data, from: finalURL ?? url)
+
+		case let .tagged(tag, data):
+			let isKnown = request.value(forHTTPHeaderField: "If-None-Match") == tag
+			send(status: isKnown ? 304 : 200, data: isKnown ? Data() : data, headers: ["ETag": tag], from: url)
+
 		case let .failure(error):
 			client?.urlProtocol(self, didFailWithError: error)
+
 		case .pending:
 			break
 		}
@@ -80,16 +97,16 @@ final class URLProtocolStub: URLProtocol {
 		Self.registrations.withLock { _ = $0[url]?.events.yield(.stopped) }
 	}
 
-	private static func start(_ url: URL, cachePolicy: URLRequest.CachePolicy) -> Response? {
+	private static func start(_ url: URL, with request: URLRequest) -> Response? {
 		registrations.withLock { registrations in
-			registrations[url]?.cachePolicies.append(cachePolicy)
+			registrations[url]?.requests.append(request)
 			registrations[url]?.events.yield(.started)
 			return registrations[url]?.response
 		}
 	}
 
-	private func send(status: Int, data: Data, from url: URL) {
-		guard let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil) else {
+	private func send(status: Int, data: Data, headers: [String: String]? = nil, from url: URL) {
+		guard let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: headers) else {
 			client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
 			return
 		}

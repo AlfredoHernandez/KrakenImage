@@ -4,6 +4,10 @@ This file lists the changes that matter to apps that use the package. Its format
 
 ## [Unreleased]
 
+### Added
+
+- `ImageCache.diskLifetime`, to choose how long an image on disk shows without a request, also offline, instead of following the HTTP cache headers.
+
 ### Fixed
 
 - An image whose load failed because the connection was lost for a short time now loads again on its own, also when the connection returned before the load failed.

@@ -170,13 +170,19 @@ VoiceOver reads the `label`. Without one, the image is decorative and VoiceOver 
 An image that is in memory shows at once, without the spinner.
 
 - **In memory:** the decoded images, and the files of the animated ones, up to a sixteenth of the memory of the device and never more than 256 MB. They do not follow the HTTP expiry, so give an image that changes a new URL.
-- **On disk:** the downloaded data, up to 200 MB, for as long as the HTTP cache headers say. Images larger than 10 MB are not stored on disk.
+- **On disk:** the downloaded data, up to 200 MB, for as long as the HTTP cache headers say, or the time that you set. Images larger than 10 MB are not stored on disk.
 
 These limits are only the default ones, and a minor version can change them. To set your own, in bytes, do it when the app starts, before the first image loads:
 
 ```swift
 ImageCache.shared.memoryLimit = 100_000_000
 ImageCache.shared.diskLimit = 500_000_000
+```
+
+Many servers ask to keep an image for only a few minutes. To show it for longer without a request, also offline, set a time of your own:
+
+```swift
+ImageCache.shared.diskLifetime = .seconds(30 * 24 * 60 * 60)
 ```
 
 An image larger than 5% of the disk limit is not stored on disk. Zero turns off that part of the cache. Any other disk limit is 5 MiB or more.
