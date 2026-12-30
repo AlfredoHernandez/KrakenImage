@@ -10,12 +10,7 @@ struct DiskLifetime {
 	struct File {
 		let data: Data
 		let isYoung: Bool
-		fileprivate let response: HTTPURLResponse
-
-		/// The last one after the redirects.
-		var responseURL: URL? {
-			response.url
-		}
+		let response: HTTPURLResponse
 
 		/// A server that still has this file answers 304 and sends no data.
 		func conditional(_ request: URLRequest) -> URLRequest {

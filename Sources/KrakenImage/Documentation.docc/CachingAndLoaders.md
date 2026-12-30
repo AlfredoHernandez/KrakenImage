@@ -86,6 +86,17 @@ if let cover = entry.cover {
 
 Widgets have little memory, so always give a size, and the same one for each size of the widget: an image that is already in memory can be larger than the size that you ask for. A widget is another process, so it does not share the cache of the app. If your views use your own loader, give it here too.
 
+## Limit the size of each download
+
+By default, the loader downloads each file whole, whatever its size. For images that you do not control, such as the ones of your users, set a limit in bytes on the view that contains them:
+
+```swift
+FeedScreen()
+	.imageDataLoader(URLSessionImageDataLoader(downloadLimit: 5_000_000))
+```
+
+A larger file stops and fails with ``ImageLoadingError/tooManyBytes``. Give the same loader to ``ImageCache/image(from:targetPixelSize:loader:)`` and ``ImageCache/removeImage(for:loader:)``.
+
 ## Replace the loader
 
 Write a type that conforms to ``ImageDataLoader`` and set it with ``SwiftUICore/View/imageDataLoader(_:)``. It can also wrap the default loader. This one asks the server for a smaller file:

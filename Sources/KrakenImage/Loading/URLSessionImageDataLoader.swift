@@ -7,21 +7,27 @@ import Foundation
 public struct URLSessionImageDataLoader: ImageDataLoader {
 	let session: URLSession
 	let uncachedSession: URLSession
+	private let downloadLimit: Int?
 
 	/// Keeps the downloaded data on disk for as long as its HTTP cache headers say. `ImageCache.diskLifetime` can change it
 	/// for the images that load through `RemoteImage` or `ImageCache`, but not for a direct call to `data(from:)`.
-	public init() {
-		self.init(session: .images, uncachedSession: .uncachedImages)
+	///
+	/// - Parameter downloadLimit: In bytes. A larger file stops as soon as it passes the limit and throws
+	///   `ImageLoadingError.tooManyBytes`. Nil has no limit. Loaders with different limits share no images.
+	public init(downloadLimit: Int? = nil) {
+		self.init(session: .images, uncachedSession: .uncachedImages, downloadLimit: downloadLimit)
 	}
 
-	/// The session decides what it stores. `ImageCache` does not clear it.
-	public init(session: URLSession) {
-		self.init(session: session, uncachedSession: session)
+	/// The session decides what it stores. `ImageCache` does not clear it. The limit is the same as in
+	/// `init(downloadLimit:)`.
+	public init(session: URLSession, downloadLimit: Int? = nil) {
+		self.init(session: session, uncachedSession: session, downloadLimit: downloadLimit)
 	}
 
-	init(session: URLSession, uncachedSession: URLSession) {
+	init(session: URLSession, uncachedSession: URLSession, downloadLimit: Int? = nil) {
 		self.session = session
 		self.uncachedSession = uncachedSession
+		self.downloadLimit = downloadLimit
 	}
 
 	/// Throws `ImageLoadingError`, or `CancellationError` when the calling task is cancelled.
@@ -45,14 +51,14 @@ public struct URLSessionImageDataLoader: ImageDataLoader {
 		ResponseURLs.current?.insert(url)
 		let file = HTTPCaching.current == .standard ? lifetime.file(for: url) : nil
 		if let file, file.isYoung {
-			return file.data
+			return try validData(file.data, from: file.response)
 		}
 		let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
 		var (data, response) = try await fetch(file?.conditional(request) ?? request, with: uncachedSession)
 		if let file, (response as? HTTPURLResponse)?.statusCode == 304 {
-			if response.url == file.responseURL {
+			if response.url == file.response.url {
 				lifetime.renew(file, for: url)
-				return file.data
+				return try validData(file.data, from: file.response)
 			}
 			// The redirect goes to another image now, which can have the same tag or an older date.
 			(data, response) = try await fetch(request, with: uncachedSession)
@@ -64,7 +70,7 @@ public struct URLSessionImageDataLoader: ImageDataLoader {
 
 	private func fetch(_ request: URLRequest, with session: URLSession) async throws -> (Data, URLResponse) {
 		do {
-			let (data, response) = try await session.data(for: request)
+			let (data, response) = try await output(of: request, with: session)
 			if let url = response.url {
 				ResponseURLs.current?.insert(url)
 			}
@@ -78,9 +84,17 @@ public struct URLSessionImageDataLoader: ImageDataLoader {
 		}
 	}
 
+	private func output(of request: URLRequest, with session: URLSession) async throws -> (Data, URLResponse) {
+		guard let downloadLimit else { return try await session.data(for: request) }
+		return try await LimitedDownload.run(request, limit: downloadLimit, with: session)
+	}
+
 	private func validData(_ data: Data, from response: URLResponse) throws -> Data {
 		if let response = response as? HTTPURLResponse, !(200 ... 299 ~= response.statusCode) {
 			throw ImageLoadingError.unexpectedStatusCode(response.statusCode)
+		}
+		if let downloadLimit, LimitedDownload.isTooLarge((data, response), limit: downloadLimit) {
+			throw ImageLoadingError.tooManyBytes
 		}
 		guard !data.isEmpty else { throw ImageLoadingError.emptyData }
 		return data

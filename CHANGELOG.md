@@ -7,6 +7,7 @@ This file lists the changes that matter to apps that use the package. Its format
 ### Added
 
 - `ImageCache.diskLifetime`, to choose how long an image on disk shows without a request, also offline, instead of following the HTTP cache headers.
+- `URLSessionImageDataLoader(downloadLimit:)`, to stop the download of a file that is too large, with the new error `ImageLoadingError.tooManyBytes`.
 
 ### Fixed
 
