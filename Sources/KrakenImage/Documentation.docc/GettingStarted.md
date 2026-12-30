@@ -79,7 +79,7 @@ Button("Reload images") {
 
 ## Show animated images
 
-Animated images, such as GIFs, play on their own, also with your own views: the image of ``RemoteImagePhase/success(_:)`` changes with each frame. To show only the first frame, use ``SwiftUICore/View/imageAnimationDisabled(_:)``:
+Animated images, such as GIFs, play on their own, also with your own views: the image of ``RemoteImagePhase/success(_:)`` changes with each frame. They stay on the first frame when the user turns on Reduce Motion or turns off Animated Images. To show only the first frame, use ``SwiftUICore/View/imageAnimationDisabled(_:)``:
 
 ```swift
 RemoteImage(url: url)

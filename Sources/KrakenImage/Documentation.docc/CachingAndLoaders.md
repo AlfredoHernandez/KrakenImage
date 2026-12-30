@@ -12,7 +12,7 @@ Know what the package keeps, load images ahead and replace the loader.
 | Expiry | None | The HTTP cache headers, or your ``ImageCache/diskLifetime`` |
 | Loaders | All | The default one, also inside a loader of your own |
 
-With a loader of your own that does not use the default one, the package keeps nothing on disk: after a new launch, each image downloads again.
+With any other loader, also ``URLSessionImageDataLoader/init(session:downloadLimit:)``, the package keeps nothing on disk. After a new launch, each image downloads again, unless the `URLSession` of that loader stored it.
 
 To change the limits, set ``ImageCache/memoryLimit`` and ``ImageCache/diskLimit`` when the app starts, before the first image loads.
 
