@@ -12,12 +12,17 @@ struct DiskLifetime {
 		let isYoung: Bool
 		fileprivate let response: HTTPURLResponse
 
-		/// With them, a server that has the same file answers 304 and sends no data.
-		var conditionalHeaders: [String: String] {
-			var headers = [String: String]()
-			headers["If-None-Match"] = response.value(forHTTPHeaderField: "ETag")
-			headers["If-Modified-Since"] = response.value(forHTTPHeaderField: "Last-Modified")
-			return headers
+		/// The last one after the redirects.
+		var responseURL: URL? {
+			response.url
+		}
+
+		/// A server that still has this file answers 304 and sends no data.
+		func conditional(_ request: URLRequest) -> URLRequest {
+			var request = request
+			request.setValue(response.value(forHTTPHeaderField: "ETag"), forHTTPHeaderField: "If-None-Match")
+			request.setValue(response.value(forHTTPHeaderField: "Last-Modified"), forHTTPHeaderField: "If-Modified-Since")
+			return request
 		}
 	}
 
@@ -41,8 +46,12 @@ struct DiskLifetime {
 
 	/// Under the URL of the request, also after a redirect.
 	func store(_ data: Data, from response: URLResponse, for url: URL) {
+		guard let response = response as? HTTPURLResponse else { return }
 		// `URLSession` has the same limit, but `URLCache` does not check it.
-		guard data.count <= cache.diskCapacity / 20, let response = response as? HTTPURLResponse else { return }
+		guard data.count <= cache.diskCapacity / 20 else {
+			cache.removeCachedResponse(for: URLRequest(url: url))
+			return
+		}
 		var headers = response.allHeaderFields as? [String: String] ?? [:]
 		headers[Self.dateHeader] = String(now().timeIntervalSince1970)
 		let datedResponse = HTTPURLResponse(
@@ -55,7 +64,6 @@ struct DiskLifetime {
 		cache.storeCachedResponse(CachedURLResponse(response: datedResponse, data: data), for: URLRequest(url: url))
 	}
 
-	/// For a file that the server says did not change.
 	func renew(_ file: File, for url: URL) {
 		store(file.data, from: file.response, for: url)
 	}

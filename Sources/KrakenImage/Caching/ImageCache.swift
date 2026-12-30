@@ -36,8 +36,8 @@ public final class ImageCache {
 		set { storedResponses.limit = max(0, newValue) }
 	}
 
-	/// How long an image on disk shows without a request, also with no connection. An older one asks the server again. Its
-	/// file stays until the server sends another one or the limit needs the space.
+	/// How long an image on disk shows without a request, also with no connection. An older one asks the server if it
+	/// changed, so it fails without a connection.
 	///
 	/// Nil, the default, follows the HTTP cache headers of each image. A lifetime replaces them, so it also keeps the images
 	/// that the server asks not to store. It counts from the last answer of the server. A loader with its own `URLSession`

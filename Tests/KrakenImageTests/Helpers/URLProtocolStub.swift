@@ -11,7 +11,7 @@ final class URLProtocolStub: URLProtocol {
 		/// With a final URL, the response is the one after a redirect.
 		case http(status: Int, data: Data, finalURL: URL? = nil)
 		/// Answers 304 without data to a request that already has this `ETag`.
-		case tagged(String, data: Data)
+		case tagged(String, data: Data, finalURL: URL? = nil)
 		case failure(any Error)
 		case pending
 	}
@@ -22,7 +22,7 @@ final class URLProtocolStub: URLProtocol {
 	}
 
 	private struct Registration: Sendable {
-		let response: Response
+		var response: Response
 		let events: AsyncStream<Event>.Continuation
 		var requests = [URLRequest]()
 
@@ -48,7 +48,10 @@ final class URLProtocolStub: URLProtocol {
 		requests(for: url).map(\.cachePolicy)
 	}
 
-	/// The `ETag` that each request says it already has.
+	static func respond(to url: URL, with response: Response) {
+		registrations.withLock { $0[url]?.response = response }
+	}
+
 	static func knownTags(for url: URL) -> [String?] {
 		requests(for: url).map { $0.value(forHTTPHeaderField: "If-None-Match") }
 	}
@@ -80,9 +83,9 @@ final class URLProtocolStub: URLProtocol {
 		case let .http(status, data, finalURL):
 			send(status: status, data: data, from: finalURL ?? url)
 
-		case let .tagged(tag, data):
+		case let .tagged(tag, data, finalURL):
 			let isKnown = request.value(forHTTPHeaderField: "If-None-Match") == tag
-			send(status: isKnown ? 304 : 200, data: isKnown ? Data() : data, headers: ["ETag": tag], from: url)
+			send(status: isKnown ? 304 : 200, data: isKnown ? Data() : data, headers: ["ETag": tag], from: finalURL ?? url)
 
 		case let .failure(error):
 			client?.urlProtocol(self, didFailWithError: error)

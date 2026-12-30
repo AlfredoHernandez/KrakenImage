@@ -19,6 +19,23 @@ struct DiskLifetimeTests {
 		}
 	}
 
+	/// Its data arrives, and is on disk, before the test lets the load end.
+	private struct LoaderWithLateEnd: ImageDataLoader {
+		let loader: URLSessionImageDataLoader
+		let end: ImageDataLoaderSpy
+
+		func data(from url: URL) async throws -> Data {
+			let data = try await loader.data(from: url)
+			_ = try await end.data(from: url)
+			return data
+		}
+	}
+
+	enum Removal: CaseIterable {
+		case image
+		case all
+	}
+
 	private final class FailingProtocol: URLProtocol {
 		override class func canInit(with _: URLRequest) -> Bool {
 			true
@@ -140,6 +157,93 @@ struct DiskLifetimeTests {
 		#expect(URLProtocolStub.knownTags(for: url) == [nil, nil])
 	}
 
+	@Test(arguments: Removal.allCases, [false, true])
+	func `A file that a load stored before its removal does not stay on disk`(removal: Removal, isRenewed: Bool) async throws {
+		let url = try makeTaggedImageURL()
+		let cache = makeCache(lifetime: .seconds(100))
+		if isRenewed {
+			try await load(url, in: cache)
+			advance(by: 100)
+		}
+		let end = ImageDataLoaderSpy()
+		let slowLoader = LoaderWithLateEnd(loader: loader, end: end)
+		let running = await startWaiting { _ = try await load(url, with: slowLoader, in: cache) }
+		try #require(await end.wait(for: .started(url)))
+		#expect(URLProtocolStub.knownTags(for: url).last == (isRenewed ? "v1" : .some(nil)))
+
+		switch removal {
+		case .image: cache.removeImage(for: url, loader: slowLoader)
+		case .all: cache.removeAll()
+		}
+		end.complete(with: Data())
+		try await running.value
+
+		#expect(await folder.waitUntilRemoved(url))
+	}
+
+	@Test
+	func `A redirect to another image shows the new one, also when it has the same tag`() async throws {
+		let oldURL = try #require(URL(string: "https://example.com/old"))
+		let newURL = try #require(URL(string: "https://example.com/new"))
+		let old = try TestImage.data(width: 2, height: 2)
+		let new = try TestImage.data(width: 4, height: 4)
+		let (url, _) = try URLProtocolStub.makeURL(responding: .tagged("v1", data: old, finalURL: oldURL))
+		let cache = makeCache(lifetime: .seconds(100))
+		try await load(url, in: cache)
+
+		URLProtocolStub.respond(to: url, with: .tagged("v1", data: new, finalURL: newURL))
+		#expect(try await load(url, in: cache).width == 2)
+		advance(by: 100)
+
+		#expect(try await load(url, in: cache).width == 4)
+		#expect(try await load(url, in: cache).width == 4)
+		#expect(URLProtocolStub.knownTags(for: url) == [nil, "v1", nil])
+	}
+
+	@Test
+	func `A removed image loads again once when its loader asks for another URL`() async throws {
+		let wrappedURL = try makeTaggedImageURL()
+		let wrapper = WrappingLoader(loader: loader, wrappedURL: wrappedURL)
+		let url = try #require(URL(string: "https://example.com/any"))
+		let cache = makeCache(lifetime: .seconds(100))
+		try await load(url, with: wrapper, in: cache)
+
+		cache.removeImage(for: url, loader: wrapper)
+		try await load(url, with: wrapper, in: cache)
+		try await load(url, with: wrapper, in: cache)
+
+		#expect(URLProtocolStub.knownTags(for: wrappedURL) == [nil, nil])
+	}
+
+	@Test
+	func `A new file that is too large removes the old one`() async throws {
+		let (url, _) = try URLProtocolStub.makeURL(responding: .http(status: 200, data: Data(count: 1)))
+		let lifetime = DiskLifetime(duration: .seconds(100), cache: folder.cache) { .now }
+
+		try await DiskLifetime.$current.withValue(lifetime) {
+			_ = try await loader.data(from: url)
+			try #require(folder.contains(url))
+			URLProtocolStub.respond(to: url, with: .http(status: 200, data: Data(count: 500_001)))
+			_ = try await HTTPCaching.$current.withValue(.reload) { try await loader.data(from: url) }
+		}
+
+		#expect(await folder.waitUntilRemoved(url))
+	}
+
+	@Test
+	func `Throws cancellation instead of the data on disk when the task is already cancelled`() async throws {
+		let url = try makeImageURL()
+		let lifetime = DiskLifetime(duration: .seconds(100), cache: folder.cache) { Date(timeIntervalSince1970: 0) }
+		_ = try await DiskLifetime.$current.withValue(lifetime) { try await loader.data(from: url) }
+
+		let load = await startWaiting {
+			withUnsafeCurrentTask { $0?.cancel() }
+			return try await DiskLifetime.$current.withValue(lifetime) { try await loader.data(from: url) }
+		}
+
+		await #expect(throws: CancellationError.self) { try await load.value }
+	}
+
 	@Test
 	func `Data that is not an image does not stay on disk, also when a loader asks for another URL`() async throws {
 		let finalURL = try #require(URL(string: "https://example.com/final"))
@@ -231,8 +335,9 @@ struct DiskLifetimeTests {
 		date.withLock { $0 += seconds }
 	}
 
-	private func load(_ url: URL, with loader: (any ImageDataLoader)? = nil, in cache: ImageCache) async throws {
+	@discardableResult
+	private func load(_ url: URL, with loader: (any ImageDataLoader)? = nil, in cache: ImageCache) async throws -> DecodedImage {
 		let pipeline = ImagePipeline(loader: loader ?? self.loader, cache: cache)
-		_ = try await pipeline.image(for: ImageRequest(url: url, targetSize: nil))
+		return try await pipeline.image(for: ImageRequest(url: url, targetSize: nil))
 	}
 }

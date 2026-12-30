@@ -126,7 +126,7 @@ struct ImageCacheRemovalTests {
 
 	@Test
 	func `Ignores the stored response when the removal comes while its image decodes`() async throws {
-		let sut = StoredResponses(cache: nil)
+		let sut = StoredResponses(cache: nil) { .now }
 		let loader = HTTPCachingRecorder()
 		let key = ImageKey(loader: loader, request: request(url))
 		let download = try await sut.download(key)
@@ -140,7 +140,7 @@ struct ImageCacheRemovalTests {
 
 	@Test
 	func `Ignores the stored response when the old load ends while the new image decodes`() async throws {
-		let sut = StoredResponses(cache: nil)
+		let sut = StoredResponses(cache: nil) { .now }
 		let (oldLoader, loader) = (ImageDataLoaderSpy(), HTTPCachingRecorder())
 		let oldKey = ImageKey(loader: oldLoader, request: request(url))
 		let key = ImageKey(loader: loader, request: request(url))

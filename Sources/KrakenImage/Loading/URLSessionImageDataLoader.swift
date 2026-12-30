@@ -8,7 +8,8 @@ public struct URLSessionImageDataLoader: ImageDataLoader {
 	let session: URLSession
 	let uncachedSession: URLSession
 
-	/// Keeps the downloaded data on disk for as long as its HTTP cache headers or `ImageCache.diskLifetime` say.
+	/// Keeps the downloaded data on disk for as long as its HTTP cache headers say. `ImageCache.diskLifetime` can change it
+	/// for the images that load through `RemoteImage` or `ImageCache`, but not for a direct call to `data(from:)`.
 	public init() {
 		self.init(session: .images, uncachedSession: .uncachedImages)
 	}
@@ -38,21 +39,23 @@ public struct URLSessionImageDataLoader: ImageDataLoader {
 		return try validData(data, from: response)
 	}
 
-	/// Never uses the session with the cache, which can store its own response some time after the dated one, in its place.
+	/// Never uses the session with the cache, because its own response can replace the dated one on disk.
 	private func data(from url: URL, keptFor lifetime: DiskLifetime) async throws -> Data {
+		try Task.checkCancellation()
 		ResponseURLs.current?.insert(url)
 		let file = HTTPCaching.current == .standard ? lifetime.file(for: url) : nil
 		if let file, file.isYoung {
 			return file.data
 		}
-		var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
-		for (header, value) in file?.conditionalHeaders ?? [:] {
-			request.setValue(value, forHTTPHeaderField: header)
-		}
-		let (data, response) = try await fetch(request, with: uncachedSession)
+		let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
+		var (data, response) = try await fetch(file?.conditional(request) ?? request, with: uncachedSession)
 		if let file, (response as? HTTPURLResponse)?.statusCode == 304 {
-			lifetime.renew(file, for: url)
-			return file.data
+			if response.url == file.responseURL {
+				lifetime.renew(file, for: url)
+				return file.data
+			}
+			// The redirect goes to another image now, which can have the same tag or an older date.
+			(data, response) = try await fetch(request, with: uncachedSession)
 		}
 		let validData = try validData(data, from: response)
 		lifetime.store(validData, from: response, for: url)

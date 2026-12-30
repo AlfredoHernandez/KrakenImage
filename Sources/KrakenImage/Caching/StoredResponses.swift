@@ -70,7 +70,6 @@ final class StoredResponses {
 		}
 	}
 
-	/// Nil follows the HTTP cache headers.
 	var lifetime: Duration?
 
 	/// How many times the cache was cleared.
@@ -84,7 +83,7 @@ final class StoredResponses {
 	private var usableResponses = UsableResponses(areUsableByDefault: true)
 	private let now: @Sendable () -> Date
 
-	init(cache: URLCache?, now: @escaping @Sendable () -> Date = { .now }) {
+	init(cache: URLCache?, now: @escaping @Sendable () -> Date) {
 		self.cache = cache
 		self.now = now
 	}

@@ -5,8 +5,8 @@
 import Foundation
 import os
 
-/// The URLs after redirects of the responses that a download got, because `URLCache` stores them under those URLs. A
-/// task-local value, for the same reason as `HTTPCaching`.
+/// The URLs under which `URLCache` can have the responses of a download: the ones after redirects and, with a
+/// `DiskLifetime`, the one of the request. A task-local value, for the same reason as `HTTPCaching`.
 final class ResponseURLs: Sendable {
 	@TaskLocal static var current: ResponseURLs?
 

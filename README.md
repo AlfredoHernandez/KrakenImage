@@ -179,13 +179,13 @@ ImageCache.shared.memoryLimit = 100_000_000
 ImageCache.shared.diskLimit = 500_000_000
 ```
 
+An image larger than 5% of the disk limit is not stored on disk. Zero turns off that part of the cache. Any other disk limit is 5 MiB or more.
+
 Many servers ask to keep an image for only a few minutes. To show it for longer without a request, also offline, set a time of your own:
 
 ```swift
 ImageCache.shared.diskLifetime = .seconds(30 * 24 * 60 * 60)
 ```
-
-An image larger than 5% of the disk limit is not stored on disk. Zero turns off that part of the cache. Any other disk limit is 5 MiB or more.
 
 To clear both, for example when the user signs out, call `ImageCache.shared.removeAll()`. It does not refresh the images on screen. For a button that clears the cache and loads them again, also give their view a new `id`:
 
