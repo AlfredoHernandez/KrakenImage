@@ -4,7 +4,6 @@
 
 import Observation
 
-/// The views observe the count, so the cache does not need to know them.
 @MainActor
 @Observable
 final class FailedImageRetries {

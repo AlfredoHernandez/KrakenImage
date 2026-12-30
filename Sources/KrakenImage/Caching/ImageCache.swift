@@ -84,7 +84,8 @@ public final class ImageCache {
 	}
 
 	/// Makes every `RemoteImage` on screen that shows a failure load again, such as for one button that reloads a whole
-	/// list. The images that loaded, or load now, do not change.
+	/// list. The images that loaded, or load now, do not change. A failed one that is not on screen can load now or when it
+	/// appears again.
 	///
 	/// It also counts for the views inside `imageCacheDisabled(_:)` and for the ones with a loader of your own. It does not
 	/// repeat a `prefetchImages(_:targetSize:)` nor an `image(from:targetPixelSize:loader:)` that failed.
