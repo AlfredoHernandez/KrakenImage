@@ -129,6 +129,16 @@ Your own views can show the image at any size, so without a target size it keeps
 
 A minor version can add phases, and `@unknown default` is for those. To tell the user why an image did not load, show the `localizedDescription` of the error. If your own loader throws its own errors, make them conform to `LocalizedError`.
 
+**Try again the images that failed**, all the ones on screen with one button:
+
+```swift
+Button("Reload images") {
+	ImageCache.shared.retryFailedImages()
+}
+```
+
+The images that loaded do not change.
+
 **Clear the images**, such as when the user signs out:
 
 ```swift

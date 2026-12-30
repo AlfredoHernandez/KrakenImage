@@ -69,6 +69,14 @@ A minor version can add phases, and `@unknown default` is for those. ``ImageLoad
 
 After a failure of the connection, the image also loads again on its own when a lost connection returns, except on watchOS.
 
+For one button that tries again every image on screen that failed, call ``ImageCache/retryFailedImages()``. The images that loaded do not change:
+
+```swift
+Button("Reload images") {
+	ImageCache.shared.retryFailedImages()
+}
+```
+
 ## Next steps
 
 <doc:CachingAndLoaders> explains what the package keeps, how to load images ahead and how to load the data your way.
