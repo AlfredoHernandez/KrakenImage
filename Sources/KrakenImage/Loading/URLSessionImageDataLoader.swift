@@ -13,7 +13,7 @@ public struct URLSessionImageDataLoader: ImageDataLoader {
 	/// for the images that load through `RemoteImage` or `ImageCache`, but not for a direct call to `data(from:)`.
 	///
 	/// - Parameter downloadLimit: In bytes. A larger file stops as soon as it passes the limit and throws
-	///   `ImageLoadingError.tooManyBytes`. Nil has no limit. Loaders with different limits share no images.
+	///   `ImageLoadingError.tooManyBytes`. Nil has no limit. Loaders with different limits share only the files on disk.
 	public init(downloadLimit: Int? = nil) {
 		self.init(session: .images, uncachedSession: .uncachedImages, downloadLimit: downloadLimit)
 	}

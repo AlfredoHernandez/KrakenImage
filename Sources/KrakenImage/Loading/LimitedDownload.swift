@@ -13,31 +13,31 @@ final class LimitedDownload: NSObject, URLSessionDataDelegate {
 		var data = Data()
 		var response: URLResponse?
 		var isStopped = false
-		var continuation: CheckedContinuation<Output, any Error>?
 	}
 
 	private let limit: Int
+	private let output: AsyncThrowingStream<Output, any Error>.Continuation
 	private let state = OSAllocatedUnfairLock(initialState: State())
 
-	private init(limit: Int) {
+	private init(limit: Int, output: AsyncThrowingStream<Output, any Error>.Continuation) {
 		self.limit = limit
+		self.output = output
 	}
 
 	/// A download that passes the limit stops and gives its response without all the data, so check both with
 	/// `isTooLarge(_:limit:)`.
 	static func run(_ request: URLRequest, limit: Int, with session: URLSession) async throws -> Output {
 		try Task.checkCancellation()
-		let download = LimitedDownload(limit: limit)
+		// A stream keeps a result that comes before anybody waits for it, such as when the task is cancelled at the start.
+		let (outputs, continuation) = AsyncThrowingStream.makeStream(of: Output.self, throwing: (any Error).self)
 		let task = session.dataTask(with: request)
-		task.delegate = download
-		return try await withTaskCancellationHandler {
-			try await withCheckedThrowingContinuation { continuation in
-				download.state.withLock { $0.continuation = continuation }
-				task.resume()
-			}
-		} onCancel: {
-			task.cancel()
+		task.delegate = LimitedDownload(limit: limit, output: continuation)
+		continuation.onTermination = { _ in task.cancel() }
+		task.resume()
+		for try await output in outputs {
+			return output
 		}
+		throw CancellationError()
 	}
 
 	static func isTooLarge(_ output: Output, limit: Int) -> Bool {
@@ -64,11 +64,8 @@ final class LimitedDownload: NSObject, URLSessionDataDelegate {
 	}
 
 	func urlSession(_: URLSession, task _: URLSessionTask, didCompleteWithError error: (any Error)?) {
-		let (continuation, result) = state.withLock { state in
-			defer { state.continuation = nil }
-			return (state.continuation, Self.result(of: state, error: error))
-		}
-		continuation?.resume(with: result)
+		output.yield(with: state.withLock { Self.result(of: $0, error: error) })
+		output.finish()
 	}
 
 	private static func result(of state: State, error: (any Error)?) -> Result<Output, any Error> {

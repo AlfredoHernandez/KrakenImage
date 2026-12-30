@@ -117,7 +117,7 @@ final class StoredResponses {
 			}
 			return Download(data: data, source: source)
 		} catch {
-			if canHaveResponse(error) {
+			if canHaveBadResponse(error) {
 				reject(source)
 			}
 			throw error
@@ -144,9 +144,10 @@ final class StoredResponses {
 		}
 	}
 
-	private func canHaveResponse(_ error: any Error) -> Bool {
+	/// A file that is too large for one loader can be right for another one with the same files on disk.
+	private func canHaveBadResponse(_ error: any Error) -> Bool {
 		switch error {
-		case is CancellationError, ImageLoadingError.connectionFailed: false
+		case is CancellationError, ImageLoadingError.connectionFailed, ImageLoadingError.tooManyBytes: false
 		default: true
 		}
 	}

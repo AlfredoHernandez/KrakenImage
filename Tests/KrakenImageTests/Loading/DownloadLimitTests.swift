@@ -111,6 +111,40 @@ struct DownloadLimitTests {
 		#expect(URLProtocolStub.requests(for: url).count == 1)
 	}
 
+	@Test
+	func `The limit also counts for an old file that the server says did not change`() async throws {
+		let folder = DiskCacheFolder()
+		let (url, _) = try URLProtocolStub.makeURL(responding: .tagged("v1", data: Data(count: 11)))
+		let lifetime = DiskLifetime(duration: .zero, cache: folder.cache) { Date(timeIntervalSince1970: 0) }
+
+		try await DiskLifetime.$current.withValue(lifetime) {
+			_ = try await makeSUT(limit: nil, cache: folder.cache).data(from: url)
+			await #expect(throws: ImageLoadingError.tooManyBytes) {
+				try await makeSUT(limit: 10, cache: folder.cache).data(from: url)
+			}
+		}
+
+		#expect(URLProtocolStub.knownTags(for: url) == [nil, "v1"])
+	}
+
+	@Test
+	@MainActor
+	func `A file that is too large stays on disk for a loader without the limit`() async throws {
+		let folder = DiskCacheFolder()
+		let (url, _) = try URLProtocolStub.makeURL(responding: .http(status: 200, data: TestImage.data()))
+		let cache = ImageCache(diskCache: folder.cache) { ForgetfulMemoryCache() }
+		cache.diskLifetime = .seconds(1000)
+		let unlimited = makeSUT(limit: nil, cache: folder.cache)
+		_ = try await cache.image(from: url, loader: unlimited)
+
+		await #expect(throws: ImageLoadingError.tooManyBytes) {
+			try await cache.image(from: url, loader: makeSUT(limit: 10, cache: folder.cache))
+		}
+		_ = try await cache.image(from: url, loader: unlimited)
+
+		#expect(URLProtocolStub.requests(for: url).count == 1)
+	}
+
 	private func makeSUT(limit: Int?, cache: URLCache? = nil) -> URLSessionImageDataLoader {
 		let configuration = URLSessionConfiguration.ephemeral
 		configuration.protocolClasses = [URLProtocolStub.self]
