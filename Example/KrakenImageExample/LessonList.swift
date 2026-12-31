@@ -36,7 +36,7 @@ struct LessonList: View {
 			}
 			.scrollContentBackground(.hidden)
 			.oceanTheme()
-			.navigationTitle("KrakenImage")
+			.navigationTitle("Kraken Image")
 			.navigationSplitViewColumnWidth(min: 200, ideal: 230)
 		} detail: {
 			// Without the stack, on an iPhone, SwiftUI cancels the tasks of the second lesson that opens, and its images never load.
